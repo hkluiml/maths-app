@@ -1,3 +1,5 @@
+---
+---
 <!doctype html>
 <html lang="zh-HK" data-immersive-translate-page-theme="light">
 <head>
@@ -1038,6 +1040,21 @@ button.card:active {
     width: 28px;
     height: 28px;
   }
+
+  .last-updated {
+    position: fixed;
+    right: 14px;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 5;
+    color: rgba(255, 250, 242, .7);
+    text-shadow: 0 1px 2px rgba(60, 45, 79, .7);
+    font-size: 10px;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
 </style>
 </head>
 <body>
@@ -1075,6 +1092,7 @@ button.card:active {
   </header>
   <main class="content" id="menu" aria-label="小二數學教具選集">
     <p id="offline-status" class="offline-status" role="status" aria-live="polite"></p>
+    <time id="last-updated" class="last-updated" datetime="{{ site.time | date_to_xmlschema }}">最後更新 2026-11-28 23:04</time>
     <div class="grid" id="grid"></div>
     <div id="copy-status" class="toast-pill" role="status" aria-live="polite"></div>
   </main>
@@ -1636,6 +1654,24 @@ async function prepareOfflineApp() {
   }
 }
 
+
+function showLastUpdated() {
+  const timestamp = $('last-updated');
+  const date = new Date(timestamp.getAttribute('datetime'));
+  if (!Number.isFinite(date.getTime())) return;
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Hong_Kong',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  });
+  if (!formatter.formatToParts) return;
+  const parts = {};
+  for (const part of formatter.formatToParts(date)) parts[part.type] = part.value;
+  timestamp.textContent = '最後更新 ' + parts.year + '-' + parts.month + '-' + parts.day +
+    ' ' + parts.hour + ':' + parts.minute;
+}
+
+showLastUpdated();
 home();
 prepareOfflineApp();
 </script>
