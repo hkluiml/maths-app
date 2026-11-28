@@ -34,6 +34,43 @@ body.outside .hud,body.outside .top,body.entering #stick,body.entering .help{dis
 #mapPanel{background:#49426888}#mapPanel .card{color:#4d426a;background:#fff9ef;border:2px solid #fff;border-radius:23px}
 #mapPanel h2{color:#564270}#mapPanel .secondary,#mapPanel .close{background:#eee2fa;color:#4e3c6e;border:1px solid #e3cdf1}
 </style>
+<style id="touch-selection-style">
+html.touch-game,
+html.touch-game *,
+html.touch-game *::before,
+html.touch-game *::after {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+</style>
+<script id="touch-selection-guard">
+(() => {
+  const touchPointer = matchMedia('(any-pointer: coarse), (pointer: coarse)');
+  const root = document.documentElement;
+  const clearSelection = () => {
+    const selection = window.getSelection();
+    if (selection && !selection.isCollapsed) selection.removeAllRanges();
+  };
+  const enableTouchGuard = () => {
+    if (root.classList.contains('touch-game')) return;
+    root.classList.add('touch-game');
+    const cancel = (event) => event.preventDefault();
+    for (const type of ['selectstart', 'contextmenu', 'dragstart']) {
+      document.addEventListener(type, cancel, { capture: true, passive: false });
+    }
+    document.addEventListener('selectionchange', clearSelection);
+    clearSelection();
+  };
+  if (navigator.maxTouchPoints > 0 || touchPointer.matches) {
+    enableTouchGuard();
+  } else {
+    document.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch') enableTouchGuard();
+    }, { capture: true, passive: true });
+  }
+})();
+</script>
 </head>
 <body class="outside">
 <div class="ios-blur-fix" aria-hidden="true"></div>
