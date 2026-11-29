@@ -1083,13 +1083,6 @@ button.card:active {
 }
 .portfolio-footer p + p { margin-top: 3px; }
 html[data-public-edition] .card .title { max-width: calc(100% - 53px); }
-html[data-public-edition] .card .card-note {
-  display: block;
-  margin-top: 7px;
-  color: #52435d;
-  font-size: 13px;
-  line-height: 1.45;
-}
 @media (max-width: 560px) {
   html[data-public-edition] .card .title { max-width: calc(100% - 44px); }
 }
@@ -1316,11 +1309,11 @@ function createPublicView() {
 
 const publicView = createPublicView();
 
-const portfolioNotes = {"apps/compare-angles/index.html":"拖動角，觀察角的大小和比較方法。","apps/types-of-angles/index.html":"操作角的兩邊，辨認直角、銳角和鈍角。","apps/perpendicular-lines/index.html":"調整兩條線，觀察相交後是否形成直角。","apps/directions-combined/index.html":"選擇方向或轉身活動，練習辨認東、南、西、北。","apps/multiplication-lesson-1/index.html":"用分組操作台理解乘法，再選遊戲練習。","apps/multiplication-lesson-2/index.html":"選擇登山、記憶宮殿或手指示範，練習 6 至 9 的乘法。","apps/classroom-random-number/index.html":"設定數字範圍，按一下隨機抽號。"};
+const publicLessonPaths = new Set(["apps/compare-angles/index.html","apps/types-of-angles/index.html","apps/perpendicular-lines/index.html","apps/directions-combined/index.html","apps/multiplication-lesson-1/index.html","apps/multiplication-lesson-2/index.html","apps/classroom-random-number/index.html"]);
 if (publicView) {
   // Public cards are curated separately so internal tools cannot be opened via a shared URL.
   for (let i = lessons.length - 1; i >= 0; i--) {
-    if (!Object.prototype.hasOwnProperty.call(portfolioNotes, lessons[i].path.split('?')[0])) {
+    if (!publicLessonPaths.has(lessons[i].path.split('?')[0])) {
       lessons.splice(i, 1);
     }
   }
@@ -1830,14 +1823,6 @@ for (const lesson of lessons) {
     card.append(element);
   }
 
-  if (publicView) {
-    const note = document.createElement('span');
-    note.className = 'card-note';
-    note.id = 'portfolio-note-' + lessons.indexOf(lesson);
-    note.textContent = portfolioNotes[lesson.path.split('?')[0]];
-    card.setAttribute('aria-describedby', note.id);
-    card.append(note);
-  }
   card.onclick = () => openApp(lesson);
   const shareLesson = publicView ? { ...lesson, url: publicView.shareURL(lesson.path) } : lesson;
   entry.append(card, createActions(shareLesson, null, true));
