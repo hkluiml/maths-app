@@ -1,0 +1,8 @@
+---
+---
+{%- capture portal -%}{% include_relative index.html %}{%- endcapture -%}
+{%- assign prefix = portal | slice: 0, 3 -%}
+{%- if prefix == '---' -%}
+  {%- assign portal = portal | remove_first: '---' | remove_first: '---' | strip -%}
+{%- endif -%}
+{{- portal | replace_first: '<html lang="zh-HK"', '<html lang="zh-HK" data-public-edition' -}}

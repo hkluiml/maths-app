@@ -1105,6 +1105,161 @@ const lessons=[{"num":7,"title":"認識及比較角","name":"認識及比較角"
 
 const $ = id => document.getElementById(id);
 
+function createPublicView() {
+  const params = new URLSearchParams(location.search);
+  if (!document.documentElement.hasAttribute('data-public-edition')) return null;
+
+  const entry = 'https://hkluiml.github.io/maths-app/selected-lessons/public.html';
+  const downloadSelector = '#btnDownload, #download-activity, .card-download, a[download$=".html" i], a[download$=".htm" i]';
+  const creditCSS = `
+    .public-author-credit {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 2147483647;
+      pointer-events: none;
+      color: #62636D;
+      opacity: .85;
+      font: 500 20px/1 system-ui, -apple-system, "PingFang HK", sans-serif;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(255, 255, 255, .8);
+    }
+    @media (max-width: 767px) {
+      .public-author-credit { font-size: 12px; }
+      .public-author-credit.is-tablet { font-size: 20px; }
+    }
+    .public-author-credit[hidden], ${downloadSelector} { display: none !important; }
+  `;
+  const creditText = '實習老師 呂文樂';
+  const isTablet = /iPad/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const documents = new WeakMap();
+  const framesSeen = new WeakSet();
+  let visibleCredit;
+  let scheduled = false;
+
+  function shareURL(lessonPath, activityPath) {
+    const url = new URL(entry);
+    if (lessonPath) url.searchParams.set('lesson', lessonPath);
+    if (activityPath) url.searchParams.set('activity', activityPath);
+    return url.href;
+  }
+
+  function frameDocument(frame) {
+    try {
+      const child = frame.contentDocument;
+      return child && child.URL !== 'about:blank' ? child : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function refreshCredit() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      let current = document;
+      while (true) {
+        const active = Array.from(current.querySelectorAll('iframe')).find(frame =>
+          !frame.hidden && frame.getClientRects().length &&
+          current.defaultView.getComputedStyle(frame).visibility === 'visible' &&
+          documents.has(frameDocument(frame))
+        );
+        if (!active) break;
+        current = frameDocument(active);
+      }
+      const next = documents.get(current);
+      if (visibleCredit === next) return;
+      if (visibleCredit) visibleCredit.hidden = true;
+      visibleCredit = next;
+      next.hidden = false;
+    });
+  }
+
+  function observeFrame(frame, lessonPath) {
+    if (framesSeen.has(frame)) return;
+    framesSeen.add(frame);
+    const install = () => {
+      const child = frameDocument(frame);
+      if (child) installDocument(child, lessonPath);
+      refreshCredit();
+    };
+    frame.addEventListener('load', install);
+    const observer = new MutationObserver(refreshCredit);
+    observer.observe(frame, { attributes: true, attributeFilter: ['class', 'hidden', 'style', 'aria-hidden'] });
+    install();
+  }
+
+  async function copyOrShare(event, lessonPath, doc) {
+    const control = event.target.closest?.('#copy-activity, #share-activity');
+    if (!control || !lessonPath) return;
+    const selected = doc.querySelector('button[data-source][aria-pressed="true"], button[data-source][aria-selected="true"]');
+    if (!selected) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const url = shareURL(lessonPath, selected.getAttribute('data-source'));
+    if (control.id === 'share-activity' && navigator.share) {
+      try { await navigator.share({ title: selected.textContent.trim(), url }); return; }
+      catch (error) { if (error.name === 'AbortError') return; }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      $('copy-status').textContent = '已複製連結';
+      setTimeout(() => { $('copy-status').textContent = ''; }, 1600);
+    } catch {
+      window.prompt('複製連結', url);
+    }
+  }
+
+  function installDocument(doc, lessonPath) {
+    if (documents.has(doc) || !doc.head || !doc.body) return;
+    const style = doc.createElement('style');
+    style.textContent = creditCSS;
+    doc.head.append(style);
+    const credit = doc.createElement('div');
+    credit.className = 'public-author-credit' + (isTablet ? ' is-tablet' : '');
+    credit.textContent = creditText;
+    credit.hidden = doc !== document;
+    doc.body.append(credit);
+    documents.set(doc, credit);
+    if (doc === document) visibleCredit = credit;
+
+    function inspect(node) {
+      if (node.nodeType !== 1) return;
+      if (node.matches('iframe') && (doc !== document || !node.closest('#viewer'))) observeFrame(node, lessonPath);
+      node.querySelectorAll('iframe').forEach(frame => {
+        if (doc !== document || !frame.closest('#viewer')) observeFrame(frame, lessonPath);
+      });
+    }
+    if (doc !== document) {
+      // App scripts bind controls during startup. The public stylesheet hides those controls
+      // until startup finishes and the controls can be removed without a missing-element error.
+      const removeDownloads = () => doc.querySelectorAll(downloadSelector).forEach(control => control.remove());
+      if (doc.readyState === 'complete') removeDownloads();
+      else doc.defaultView.addEventListener('load', removeDownloads, { once: true });
+      doc.addEventListener('click', event => copyOrShare(event, lessonPath, doc), true);
+    }
+    inspect(doc.body);
+    new MutationObserver(records => {
+      for (const record of records) record.addedNodes.forEach(inspect);
+      refreshCredit();
+    }).observe(doc.body, { childList: true, subtree: true });
+    refreshCredit();
+  }
+
+  return {
+    shareURL,
+    requestedLesson: params.get('lesson'),
+    requestedActivity: params.get('activity'),
+    initialize: () => installDocument(document),
+    observeFrame,
+    refreshCredit,
+  };
+}
+
+const publicView = createPublicView();
+
 const SUBAPP_POLISH_CSS = `
   :root {
     --cute-font: "PingFang HK", "Microsoft JhengHei", system-ui, sans-serif;
@@ -1156,7 +1311,7 @@ function injectPolishIntoDoc(doc) {
   });
 }
 
-function openApp(lesson) {
+function openApp(lesson, activityPath) {
   $('menu').hidden = true;
   $('viewer').hidden = false;
   $('shell').classList.add('viewing');
@@ -1176,6 +1331,15 @@ function openApp(lesson) {
     displayed = true;
     try {
       mergeLessonToolbar(frame, lesson.icon + ' ' + lesson.name);
+      if (publicView) {
+        if (activityPath && child) {
+          const tab = Array.from(child.querySelectorAll('button[data-source]')).find(button =>
+            button.getAttribute('data-source') === activityPath
+          );
+          if (tab) tab.click();
+        }
+        publicView.refreshCredit();
+      }
     } finally {
       frame.style.removeProperty('visibility');
     }
@@ -1193,6 +1357,7 @@ function openApp(lesson) {
   } else {
     frame.src = lesson.path;
   }
+  if (publicView) publicView.observeFrame(frame, lesson.path);
   $('viewer').replaceChildren(frame);
 }
 
@@ -1545,14 +1710,15 @@ function createActions(lesson, downloadPage, includeShare = false) {
   let shareFeedback;
   const actions = document.createElement('div');
   actions.className = 'card-actions';
-  actions.append(download, copy);
+  if (!publicView) actions.append(download);
+  actions.append(copy);
   if (share) actions.append(share);
   return actions;
 }
 
 $('portal-actions').append(createActions({
   name: '小二數學教具選集',
-  url: 'https://hkluiml.github.io/maths-app/selected-lessons/',
+  url: publicView ? publicView.shareURL() : 'https://hkluiml.github.io/maths-app/selected-lessons/',
 }, downloadPortal));
 
 for (const lesson of lessons) {
@@ -1597,7 +1763,8 @@ for (const lesson of lessons) {
   }
 
   card.onclick = () => openApp(lesson);
-  entry.append(card, createActions(lesson, null, true));
+  const shareLesson = publicView ? { ...lesson, url: publicView.shareURL(lesson.path) } : lesson;
+  entry.append(card, createActions(shareLesson, null, true));
   $('grid').append(entry);
 }
 
@@ -1673,6 +1840,11 @@ function showLastUpdated() {
 
 showLastUpdated();
 home();
+if (publicView) {
+  publicView.initialize();
+  const requested = lessons.find(lesson => lesson.path === publicView.requestedLesson);
+  if (requested) openApp(requested, publicView.requestedActivity);
+}
 prepareOfflineApp();
 </script>
 </body>

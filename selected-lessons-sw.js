@@ -1,7 +1,8 @@
-const cacheName = 'p2-maths-offline-v22';
+const cacheName = 'p2-maths-offline-v23';
 const scope = new URL(self.registration.scope);
 const files = [
   'selected-lessons/index.html',
+  'selected-lessons/public.html',
   'selected-lessons/app.webmanifest',
   'selected-lessons/icon-192.png',
   'selected-lessons/icon-512.png',
