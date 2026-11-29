@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lui Man Lok’s primary mathematics teaching portfolio, with live demonstrations for angles, compass directions and multiplication.">
+<title>Teaching Portfolio | Lui Man Lok</title>
+<style>
+:root{color-scheme:light;--navy:#142b43;--text:#293849;--teal:#315e61;--line:#cbd9dd;--paper:#f3f7f8;--white:#fff;font:100%/1.6 system-ui,-apple-system,"PingFang HK",sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--text);background:var(--white)}
+[hidden]{display:none!important}.frame{max-width:62rem;margin:auto;padding-inline:clamp(1rem,5vw,3rem)}
+.language{display:flex;justify-content:flex-end;gap:.5rem;padding-block:1.25rem}
+.language button,.demo{font:inherit;font-weight:650;border:1px solid var(--teal);border-radius:.35rem;padding:.4rem .9rem}
+.language button{color:var(--teal);background:var(--white);cursor:pointer}
+.language button[aria-pressed=true],.demo{color:var(--white);background:var(--teal)}
+.intro{border-block-start:3px solid var(--teal);padding:clamp(1.3rem,5vw,3rem) 0 1.6rem}
+h1,h2{line-height:1.2;color:var(--navy);margin:0}
+h1{font-size:clamp(2.25rem,7vw,4.1rem);letter-spacing:-.03em}
+.intro p{margin:.75rem 0 0;max-width:43rem}.intro p:first-of-type{font-weight:650;color:var(--teal);font-size:1.15rem}
+.projects{margin-bottom:3rem;border-block-start:1px solid var(--line)}
+article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem 2rem;align-items:center;padding:1.4rem 1.2rem;border-block-end:1px solid var(--line)}
+article:nth-child(odd){background:var(--paper)}h2{font-size:clamp(1.2rem,3vw,1.65rem)}
+article p{margin:.6rem 0 0;max-width:47rem}
+strong{display:block;color:var(--navy);font-size:.95rem}
+.demo{text-decoration:none;text-align:center;white-space:nowrap}.demo:hover{background:var(--navy)}
+:focus-visible{outline:3px solid #ae5c26;outline-offset:3px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:38rem){article{grid-template-columns:1fr;padding:1.15rem 1rem}.demo{justify-self:start}.intro{padding-top:1.4rem}}
+</style>
+</head>
+<body><div class="frame">
+<nav class="language" aria-label="Language / 語言">
+<button type="button" data-lang="en" aria-controls="en" aria-pressed="true" lang="en-HK">English</button>
+<button type="button" data-lang="zh" aria-controls="zh" aria-pressed="false" lang="zh-HK">繁體中文</button>
+</nav>
+<main id="en" lang="en-HK">
+<header class="intro"><h1>Teaching Portfolio</h1>
+<p>Lui Man Lok · Primary Mathematics</p>
+<p>Three interactive tools for Primary 2 mathematics, designed and developed with AI assistance. Each example includes a learning objective, a suggested way to use it and a live demonstration.</p></header>
+<div class="projects">
+<article aria-labelledby="en-angles"><div class="description">
+<h2 id="en-angles">Comparing angles</h2>
+<p><strong>Learning objective</strong>Compare the size of two angles by looking at their openings.</p>
+<p><strong>Classroom use</strong>Use the visual examples to ask students what makes an angle larger. Compare the openings and discuss why the length of the arms does not determine the size of the angle.</p></div>
+<a class="demo" href="https://hkluiml.github.io/maths-app/selected-lessons/apps/compare-angles/?v=split">Open demo <span class="sr-only"> Comparing angles</span></a></article>
+<article aria-labelledby="en-directions"><div class="description">
+<h2 id="en-directions">The four compass directions</h2>
+<p><strong>Learning objective</strong>Use north, east, south and west to describe directions, and predict the direction faced after a turn.</p>
+<p><strong>Classroom use</strong>Ask students to predict the new direction from a starting position, then use the tool to check and discuss the result.</p></div>
+<a class="demo" href="https://hkluiml.github.io/maths-app/selected-lessons/apps/directions-combined/?v=split">Open demo <span class="sr-only"> The four compass directions</span></a></article>
+<article aria-labelledby="en-multiplication"><div class="description">
+<h2 id="en-multiplication">Multiplication challenge</h2>
+<p><strong>Learning objective</strong>Practise recalling multiplication facts independently.</p>
+<p><strong>Classroom use</strong>In the individual challenge, each correct answer advances the game immediately. Students can connect their answers with the feedback as they practise.</p></div>
+<a class="demo" href="https://hkluiml.github.io/maths-app/selected-lessons/apps/multiplication-mix/?v=compact">Open demo <span class="sr-only"> Multiplication challenge</span></a></article>
+</div>
+</main>
+<main id="zh" lang="zh-HK" hidden>
+<header class="intro"><h1>教學作品集</h1>
+<p>呂文樂 · 小學數學</p>
+<p>三個運用 AI 輔助設計及開發的小二數學教具。每項作品附有學習目標、課堂用法及可操作的示範。</p></header>
+<div class="projects">
+<article aria-labelledby="zh-angles"><div class="description">
+<h2 id="zh-angles">認識及比較角</h2>
+<p><strong>學習目標</strong>觀察角的開口，比較兩個角的大小。</p>
+<p><strong>課堂用法</strong>利用圖像提問：甚麼決定角的大小？引導學生比較開口，辨別角的邊長與角的大小。</p></div>
+<a class="demo" href="https://hkluiml.github.io/maths-app/selected-lessons/apps/compare-angles/?v=split">開啟示範 <span class="sr-only"> 認識及比較角</span></a></article>
+<article aria-labelledby="zh-directions"><div class="description">
+<h2 id="zh-directions">四個主要方向</h2>
+<p><strong>學習目標</strong>用東、南、西、北描述方向，並預測轉身後面向的方向。</p>
+<p><strong>課堂用法</strong>先請學生指出起始方向和預測轉身後的方向，再用教具核對，並請學生說明轉身的過程。</p></div>
+<a class="demo" href="https://hkluiml.github.io/maths-app/selected-lessons/apps/directions-combined/?v=split">開啟示範 <span class="sr-only"> 四個主要方向</span></a></article>
+<article aria-labelledby="zh-multiplication"><div class="description">
+<h2 id="zh-multiplication">乘法挑戰</h2>
+<p><strong>學習目標</strong>獨立練習，熟習乘法算式。</p>
+<p><strong>課堂用法</strong>個人挑戰中，每次答對都會立即推進遊戲。學生可在練習過程中即時核對答案。</p></div>
+<a class="demo" href="https://hkluiml.github.io/maths-app/selected-lessons/apps/multiplication-mix/?v=compact">開啟示範 <span class="sr-only"> 乘法挑戰</span></a></article>
+</div>
+</main>
+</div>
+<script>
+const controls = Array.from(document.querySelectorAll('[data-lang]'));
+function showLanguage(language) {
+  document.documentElement.lang = language === 'zh' ? 'zh-HK' : 'en-HK';
+  document.title = language === 'zh' ? '教學作品集 | 呂文樂' : 'Teaching Portfolio | Lui Man Lok';
+  for (const control of controls) {
+    const active = control.dataset.lang === language;
+    control.setAttribute('aria-pressed', String(active));
+    document.getElementById(control.dataset.lang).hidden = !active;
+  }
+}
+for (const control of controls) control.addEventListener('click', () => showLanguage(control.dataset.lang));
+if (navigator.language.toLowerCase().startsWith('zh')) showLanguage('zh');
+</script>
+</body></html>
