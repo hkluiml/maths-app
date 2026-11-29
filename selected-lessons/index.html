@@ -1055,6 +1055,44 @@ button.card:active {
     font-variant-numeric: tabular-nums;
     pointer-events: none;
   }
+
+.portfolio-intro, .portfolio-footer {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  text-align: center;
+  color: #2f223e;
+}
+.portfolio-intro { margin-bottom: clamp(20px, 3vw, 32px); }
+.portfolio-intro h1 {
+  margin: 0;
+  font-size: clamp(27px, 4vw, 45px);
+  line-height: 1.2;
+  letter-spacing: .04em;
+}
+.portfolio-intro p, .portfolio-footer p { margin: 0; }
+.portfolio-intro .portfolio-title-en { margin-top: 6px; font-size: clamp(13px, 2vw, 17px); }
+.portfolio-intro .portfolio-author { margin-top: 13px; font-size: 14px; font-weight: 500; }
+.portfolio-intro .portfolio-author-en { margin-top: 4px; font-size: 13px; }
+.portfolio-footer {
+  margin-top: 34px;
+  padding: 17px 8px 0;
+  border-top: 1px solid rgba(58, 38, 74, .22);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.portfolio-footer p + p { margin-top: 3px; }
+html[data-public-edition] .card .title { max-width: calc(100% - 53px); }
+html[data-public-edition] .card .card-note {
+  display: block;
+  margin-top: 7px;
+  color: #52435d;
+  font-size: 13px;
+  line-height: 1.45;
+}
+@media (max-width: 560px) {
+  html[data-public-edition] .card .title { max-width: calc(100% - 44px); }
+}
 </style>
 </head>
 <body>
@@ -1093,7 +1131,17 @@ button.card:active {
   <main class="content" id="menu" aria-label="小二數學教具選集">
     <p id="offline-status" class="offline-status" role="status" aria-live="polite"></p>
     <time id="last-updated" class="last-updated" datetime="{{ site.time | date_to_xmlschema }}">最後更新 2026-11-28 23:04</time>
+    <section class="portfolio-intro" id="portfolio-intro" hidden>
+      <h1>小二數學教具選集</h1>
+      <p class="portfolio-title-en" lang="en">Primary 2 Mathematics Teaching Tools</p>
+      <p class="portfolio-author">設計及開發：呂文樂</p>
+      <p class="portfolio-author-en" lang="en">Designed &amp; Developed by Lui Man Lok</p>
+    </section>
     <div class="grid" id="grid"></div>
+    <footer class="portfolio-footer" id="portfolio-footer" hidden>
+      <p>© 2026 Lui Man Lok 呂文樂</p>
+      <p lang="en">Designed and developed with AI assistance for primary mathematics education.</p>
+    </footer>
     <div id="copy-status" class="toast-pill" role="status" aria-live="polite"></div>
   </main>
   <section class="viewer" id="viewer" aria-label="教學 App" hidden=""></section>
@@ -1130,7 +1178,7 @@ function createPublicView() {
     }
     .public-author-credit[hidden], ${downloadSelector} { display: none !important; }
   `;
-  const creditText = '實習老師 呂文樂';
+  const creditText = '設計及開發：呂文樂';
   const isTablet = /iPad/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const documents = new WeakMap();
@@ -1170,11 +1218,11 @@ function createPublicView() {
         if (!active) break;
         current = frameDocument(active);
       }
-      const next = documents.get(current);
+      const next = current === document && !$('menu').hidden ? null : documents.get(current);
       if (visibleCredit === next) return;
       if (visibleCredit) visibleCredit.hidden = true;
       visibleCredit = next;
-      next.hidden = false;
+      if (next) next.hidden = false;
     });
   }
 
@@ -1229,10 +1277,9 @@ function createPublicView() {
     const credit = doc.createElement('div');
     credit.className = 'public-author-credit' + (isTablet ? ' is-tablet' : '');
     credit.textContent = creditText;
-    credit.hidden = doc !== document;
+    credit.hidden = true;
     doc.body.append(credit);
     documents.set(doc, credit);
-    if (doc === document) visibleCredit = credit;
 
     function inspect(node) {
       if (node.nodeType !== 1) return;
@@ -1268,6 +1315,18 @@ function createPublicView() {
 }
 
 const publicView = createPublicView();
+
+const portfolioNotes = {"apps/compare-angles/index.html":"拖動角，觀察角的大小和比較方法。","apps/types-of-angles/index.html":"操作角的兩邊，辨認直角、銳角和鈍角。","apps/perpendicular-lines/index.html":"調整兩條線，觀察相交後是否形成直角。","apps/directions-combined/index.html":"選擇方向或轉身活動，練習辨認東、南、西、北。","apps/multiplication-lesson-1/index.html":"用分組操作台理解乘法，再選遊戲練習。","apps/multiplication-lesson-2/index.html":"選擇登山、記憶宮殿或手指示範，練習 6 至 9 的乘法。","apps/classroom-random-number/index.html":"設定數字範圍，按一下隨機抽號。"};
+if (publicView) {
+  // Public cards are curated separately so internal tools cannot be opened via a shared URL.
+  for (let i = lessons.length - 1; i >= 0; i--) {
+    if (!Object.prototype.hasOwnProperty.call(portfolioNotes, lessons[i].path.split('?')[0])) {
+      lessons.splice(i, 1);
+    }
+  }
+  $('portfolio-intro').hidden = false;
+  $('portfolio-footer').hidden = false;
+}
 
 const SUBAPP_POLISH_CSS = `
   :root {
@@ -1771,6 +1830,14 @@ for (const lesson of lessons) {
     card.append(element);
   }
 
+  if (publicView) {
+    const note = document.createElement('span');
+    note.className = 'card-note';
+    note.id = 'portfolio-note-' + lessons.indexOf(lesson);
+    note.textContent = portfolioNotes[lesson.path.split('?')[0]];
+    card.setAttribute('aria-describedby', note.id);
+    card.append(note);
+  }
   card.onclick = () => openApp(lesson);
   const shareLesson = publicView ? { ...lesson, url: publicView.shareURL(lesson.path) } : lesson;
   entry.append(card, createActions(shareLesson, null, true));
