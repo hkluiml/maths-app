@@ -1135,6 +1135,7 @@ function createPublicView() {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const documents = new WeakMap();
   const framesSeen = new WeakSet();
+  const copyTimers = new WeakMap();
   let visibleCredit;
   let scheduled = false;
 
@@ -1185,6 +1186,7 @@ function createPublicView() {
       if (child) installDocument(child, lessonPath);
       refreshCredit();
     };
+    frame.addEventListener('lesson-dom-ready', install);
     frame.addEventListener('load', install);
     const observer = new MutationObserver(refreshCredit);
     observer.observe(frame, { attributes: true, attributeFilter: ['class', 'hidden', 'style', 'aria-hidden'] });
@@ -1205,8 +1207,15 @@ function createPublicView() {
     }
     try {
       await navigator.clipboard.writeText(url);
-      $('copy-status').textContent = '已複製連結';
-      setTimeout(() => { $('copy-status').textContent = ''; }, 1600);
+      const previous = copyTimers.get(control);
+      if (previous) clearTimeout(previous.timer);
+      const label = previous ? previous.label : control.innerHTML;
+      control.textContent = '✓';
+      const timer = setTimeout(() => {
+        control.innerHTML = label;
+        copyTimers.delete(control);
+      }, 1500);
+      copyTimers.set(control, { label, timer });
     } catch {
       window.prompt('複製連結', url);
     }
