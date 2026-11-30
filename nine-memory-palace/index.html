@@ -34,6 +34,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .start-card{padding:clamp(17px,6vw,100px);text-shadow:0 3px 13px #10172f}
 .start-card h1{font-size:clamp(2.9rem,7.6vw,6.4rem);line-height:1.04;letter-spacing:-.045em;margin:9px 0 16px}
 .start-card h1 span{display:block;color:#ffcf90;font-size:.47em;margin-top:7px;letter-spacing:.13em}
+#entryFade{position:absolute;inset:0;pointer-events:none;background:#151b38;opacity:0}
+#start.entering{opacity:0;pointer-events:none;transition:opacity .34s ease}
 .start-card p{font-size:clamp(.95rem,2.7vmin,1.3rem);margin:0 0 17px}
 .panel{width:min(100%,650px);max-height:94dvh;overflow:auto;overscroll-behavior:contain;background:#fff1d8;color:#272a46;border-radius:22px;padding:clamp(12px,3vmin,23px);border:2px solid #fff9e9;box-shadow:0 14px 65px #0b1028ab}
 .panel h2{margin:0;font-size:clamp(1.2rem,4.3vmin,2.1rem)}
@@ -64,7 +66,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 <button class="tool" id="view" aria-label="重置視角" hidden>↻</button>
 <div class="hint" id="guide" hidden>↑ 上樓 ・ 拖動畫面轉視角</div>
 <button class="action" id="inspect" hidden>查看站點</button>
-<section class="overlay" id="start"><div class="start-card"><h1>9 的記憶宮殿<span>星潮天文塔</span></h1><p>沿着樓梯向上，找齊十個記憶站。</p><button class="main" id="begin">開始探索</button></div></section>
+<section class="overlay" id="start"><div class="start-card"><h1>9 的記憶宮殿<span>星潮天文塔</span></h1><p>沿着樓梯向上，找齊十個記憶站。</p><button class="main" id="begin">打開星門</button></div></section>
+<div id="entryFade" aria-hidden="true"></div>
 <section class="overlay" id="map" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="mapTitle"><div class="head"><h2 id="mapTitle">站點地圖</h2><button class="close" data-close aria-label="關閉地圖">×</button></div><div id="mapGrid"></div></div></section>
 <section class="overlay" id="station" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="stationTitle"><div class="head"><h2 id="stationTitle"></h2><button class="close" data-close aria-label="關閉站點">×</button></div><div id="equation"></div><p id="clue"></p><div id="groups" aria-hidden="true"></div><form class="controls" id="answerForm" hidden><input id="answer" autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="2" aria-label="輸入乘積"><button class="main">核對</button><button class="tool" type="button" id="reveal" style="background:#50446a">揭曉答案</button></form><p id="result" role="status"></p></div></section>
 <script>
@@ -95,27 +98,46 @@ const canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mix=(a,b,t)=>a+(b-a)*t;
 const point=(x,y,z)=>[x,y,z];
-const path=[];
-const stations=[];
-let total=0;
+const path=[],stations=[];
+const route=[[-3,4],[-1.8,-.15],[2.05,-2.1],[2.35,-6.25],[5.85,-8.05],[3.45,-11.65],
+ [0,-13.45],[-4.3,-12.60],[-7.15,-15.65],[-6.42,-19.65],[-2.4,-21.10]];
+const rise=1.43, gateZ=6.7, startZ=9.25, porchX=route[0][0];
+const totalPath={length:0};
 function segment(a,b,stairs=false){
  const length=Math.hypot(b[0]-a[0],b[2]-a[2]);
- path.push({a,b,from:total,length,stairs});total+=length;
+ const dx=(b[0]-a[0])/length,dz=(b[2]-a[2])/length;
+ const inset=stairs?.92:0;
+ path.push({a,b,from:totalPath.length,length,stairs,dx,dz,inset});
+ totalPath.length+=length;
 }
-segment(point(-8,0,0),point(-5,0,0));
-for(let i=0;i<10;i++){
- const x=i%2===0?-5:5,z=-i*4.2,y=i*2.12;
- segment(point(x,y,z),point(-x,y+2.12,z),true);
- const landingStart=total;
- segment(point(-x,y+2.12,z),point(-x,y+2.12,z-4.2));
- stations.push({s:landingStart+2.1,x:-x,y:y+2.12,z:z-2.1,i});
+segment(point(porchX,0,startZ),point(porchX,0,route[0][1]));
+for(let i=0;i<route.length-1;i++){
+ const [x,z]=route[i],[endX,endZ]=route[i+1],y=(i+1)*rise;
+ segment(point(x,i*rise,z),point(endX,y,endZ),true);
+ stations.push({s:totalPath.length,x:endX,y,z:endZ,i});
+}
+segment(point(route.at(-1)[0],10*rise,route.at(-1)[1]),point(-.65,10*rise,-21.73));
+const total=totalPath.length;
+const smooth=t=>t*t*(3-2*t);
+const easeHeight=t=>t<.12?(t*t/.24)/.88:t>.88?1-((1-t)**2/.24)/.88:(t-.06)/.88;
+function elevation(seg,d){
+ if(!seg.stairs)return seg.a[1];
+ const t=clamp((d-seg.inset)/(seg.length-2*seg.inset),0,1);
+ return mix(seg.a[1],seg.b[1],easeHeight(t));
 }
 function locate(s){
  const distance=clamp(s,0,total);
- const seg=path.find(p=>distance<p.from+p.length)||path.at(-1);
- const t=clamp((distance-seg.from)/seg.length,0,1);
- const dx=(seg.b[0]-seg.a[0])/seg.length,dz=(seg.b[2]-seg.a[2])/seg.length;
- return {x:mix(seg.a[0],seg.b[0],t),y:mix(seg.a[1],seg.b[1],t),z:mix(seg.a[2],seg.b[2],t),dx,dz,stairs:seg.stairs};
+ let index=path.findIndex(p=>distance<p.from+p.length);
+ if(index<0)index=path.length-1;
+ const seg=path[index],d=clamp(distance-seg.from,0,seg.length);
+ let dx=seg.dx,dz=seg.dz;
+ const side=d<.8&&index>0?path[index-1]:d>seg.length-.8&&index<path.length-1?path[index+1]:null;
+ if(side){
+  const blend=.5*(1-smooth(clamp(Math.min(d,seg.length-d)/.8,0,1)));
+  dx=mix(dx,side.dx,blend);dz=mix(dz,side.dz,blend);
+  const unit=Math.hypot(dx,dz);dx/=unit;dz/=unit;
+ }
+ return {x:seg.a[0]+seg.dx*d,y:elevation(seg,d),z:seg.a[2]+seg.dz*d,dx,dz,stairs:seg.stairs};
 }
 
 const terrain=[],scene=[];
@@ -170,32 +192,62 @@ function pillar(x,z,h){
  prism(scene,x,-3,z,circle(.43,6),h+3,'#8f83a7',['#403d61','#585477','#696084']);
  prism(scene,x,h-.46,z,circle(.65,6),.16,'#b5a1bb',['#615373','#716386']);
 }
+function localStep(p,d,y,side){
+ return point(p.a[0]+p.dx*d+p.dz*side,y,p.a[2]+p.dz*d-p.dx*side);
+}
+function routeSlab(p,start,end,y,half,color,thickness){
+ const a=localStep(p,start,y,-half),b=localStep(p,end,y,-half);
+ const c=localStep(p,end,y,half),d=localStep(p,start,y,half);
+ face(scene,[a,b,c,d],color);
+ for(const [i,q] of [a,b,c,d].entries()){
+  const r=[a,b,c,d][(i+1)%4];
+  face(scene,[q,r,point(r[0],r[1]-thickness,r[2]),point(q[0],q[1]-thickness,q[2])],i%2?'#6c6188':'#4d4768');
+ }
+}
 for(const p of path){
  if(!p.stairs)continue;
- const [x,y,z]=p.a,dir=Math.sign(p.b[0]-x);
- for(let j=0;j<16;j++){
-  const top=y+(j+1)*2.12/16;
-  const tone=j%2?'#9b91ac':'#a79bb3';
-  const px=x+dir*(j+.5)*.625;
-  box(scene,px,top-.26,z,.628,.26,2.22,tone);
-  box(scene,px-dir*.28,top+.003,z,.045,.019,2.18,j%4===0?'#f8ce90':'#746e91');
-  if(j%5===0)for(const edge of [-1,1]){
-   box(scene,px,top,z+edge*1.052,.082,.57,.079,'#efd198');
+ const start=p.inset,end=p.length-p.inset,count=Math.ceil((end-start)/.28);
+ for(let j=0;j<count;j++){
+  const a=mix(start,end,j/count),b=mix(start,end,(j+1)/count),top=elevation(p,b);
+  routeSlab(p,a,b,top,1.28,j%2?'#a19ab9':'#b2aac1',.23);
+  if(j%3===0)for(const side of [-1,1]){
+   const post=localStep(p,(a+b)/2,top,1.19*side);
+   box(scene,post[0],top,post[2],.075,.58,.075,'#f0d0a1');
   }
+  for(const side of [-1,1])beam(scene,localStep(p,a,elevation(p,a)+.59,1.19*side),
+   localStep(p,b,top+.59,1.19*side),.046,'#cfb19e');
  }
- for(const edge of [-1,1])beam(scene,point(x,y+.61,z+edge*1.05),point(p.b[0],p.b[1]+.61,z+edge*1.05),.07,'#ccb0a1');
 }
-box(scene,-6.55,-.32,0,3.14,.32,3.5,'#b2a1bc');
-pillar(-7.4,0,-.34);
+function landing(x,y,z,r){
+ for(let j=0;j<12;j++){
+  const a=j*Math.PI/6,b=(j+1)*Math.PI/6;
+  const A=point(x+Math.cos(a)*r,y,z+Math.sin(a)*r),B=point(x+Math.cos(b)*r,y,z+Math.sin(b)*r);
+  face(scene,[point(x,y,z),A,B],j%2?'#a39ab8':'#aea2bb');
+  face(scene,[A,B,point(B[0],y-.34,B[2]),point(A[0],y-.34,A[2])],'#5b5176');
+ }
+}
+landing(porchX,0,route[0][1],1.74);
+for(let k=0;k<12;k++){
+ const p=path[0],a=k*p.length/12,b=(k+1)*p.length/12;
+ routeSlab(p,a,b,0,1.61,k%2?'#9f96b8':'#aca1bf',.31);
+}
+pillar(porchX,gateZ,-.32);
+routeSlab(path.at(-1),0,path.at(-1).length,10*rise,1.32,'#9d92af',.30);
 for(const station of stations){
- const {x,y,z,i}=station,[accent,bright]=palette[i],side=Math.sign(x);
+ const {x,y,z,i}=station,[accent,bright]=palette[i],side=1;
+ landing(x,y,z,1.68);
+ const firstDecor=scene.length;
+ const arrival=path[i+1],departure=path[i+2];
+ const dx=departure.dx-arrival.dx,dz=departure.dz-arrival.dz;
+ const angle=Math.atan2(-dz,-dx);
+ station.signX=x+Math.cos(angle)*1.92;station.signZ=z+Math.sin(angle)*1.92;
  pillar(x+side*1.44,z,y-.40);
- box(scene,x+side*.62,y-.36,z,3.93,.36,4.34, i%2?'#9d93b3':'#ada1b8');
+ box(scene,x+1.30,y-.36,z,2.42,.36,2.77,i%2?'#9d93b3':'#ada1b8');
  box(scene,x+side*.59,y+.009,z,1.22,.035,3.12,accent);
- for(const dz of [-1.7,-.83,.02,.86,1.72]){
+ for(const dz of [-1.35,-.68,.02,.69,1.35]){
   box(scene,x+side*2.50,y,z+dz,.09,.72,.09,'#ffe1ac');
  }
- beam(scene,point(x+side*2.50,y+.72,z-1.84),point(x+side*2.50,y+.72,z+1.84),.052,'#d8b0aa');
+ beam(scene,point(x+side*2.50,y+.72,z-1.38),point(x+side*2.50,y+.72,z+1.38),.052,'#d8b0aa');
  const gx=x+side*1.35;
  prism(scene,gx,y+.045,z,circle(.79,10),.285,bright,['#514867','#66537e','#886789']);
  prism(scene,gx,y+.33,z,circle(.66,10),.10,accent,['#695982','#a27da2']);
@@ -210,7 +262,7 @@ for(const station of stations){
    beam(scene,point(A[0],A[1],z-.86),point(A[0],A[1],z+.86),.05,accent);
   }
  }
- for(const dz of [-1.62,1.62]){
+ for(const dz of [-1.15,1.15]){
   const a=x+side*2.10;
   box(scene,a,y,z+dz,.13,.86,.13,'#b9a0bb');
   octa(scene,a,y+.83,z+dz,.123,.29,[bright,accent,'#fff0bc']);
@@ -297,16 +349,80 @@ for(const station of stations){
    verticalRing(.44,by+.48,bright);verticalRing(.36,by+.48,accent);
    beam(scene,point(bx-side*.65,by+.23,z-.18),point(bx,by+.64,z+.18),.13,accent);break;
  }
+ const unique=new Set();
+ for(let f=firstDecor;f<scene.length;f++)for(const v of scene[f].vertices)unique.add(v);
+ for(const v of unique){
+   const dx=v[0]-x,dz=v[2]-z;
+   v[0]=x+dx*Math.cos(angle)-dz*Math.sin(angle);
+   v[2]=z+dx*Math.sin(angle)+dz*Math.cos(angle);
+ }
 }
-let progress=.65,lane=0,yaw=.67,zoom=0,movePhase=0,walking=false,facing=Math.PI/2,started=false,hide=false,current=null,panel=null,peek=-1,lastFocus;
-let floorMessage=-2;
+const threshold=[],doorLeaves=[];
+const gold='#e9ad66',goldLight='#ffdeb0',bronze=['#6a5470','#574762','#977068'];
+for(const d of [-1,1]){
+ const x=porchX+d*2.08;
+ box(threshold,x,0,gateZ,.83,.30,.98,'#b99288',bronze);
+ box(threshold,x,.27,gateZ,.63,3.56,.79,'#a485aa',bronze);
+ for(const a of [-.17,.17]){
+  box(threshold,x+a,.38,gateZ+.414,.059,3.12,.044,gold,bronze);
+ }
+ box(threshold,x,3.74,gateZ,.87,.24,.92,gold,bronze);
+ octa(threshold,x,3.95,gateZ,.23,.71,[goldLight,'#ecae85','#ac88cd']);
+ octa(threshold,x+d*.98,.02,gateZ+.44,.31,1.25,['#558fa5','#8bd0d6','#b3e1de','#577c9d']);
+ const leaf=[];
+ const leafX=porchX+d*.88;
+ box(leaf,leafX,.055,gateZ,1.72,3.45,.17,'#5a537b',['#302e59','#484375','#393663','#564c79']);
+ box(leaf,leafX,1.70,gateZ+.099,1.33,1.48,.043,'#9a77bb');
+ box(leaf,leafX,1.77,gateZ+.131,.80,1.16,.036,'#435789');
+ for(const side of [-1,1]){
+  box(leaf,leafX+side*.79,.14,gateZ+.111,.065,3.25,.058,gold,bronze);
+ }
+ for(const y of [.20,3.31])box(leaf,leafX,y,gateZ+.113,1.62,.076,.054,gold,bronze);
+ for(let k=0;k<8;k++){
+  const a=k*Math.PI/4;
+  const x=leafX+Math.cos(a)*.43,y=2.23+Math.sin(a)*.43;
+  const x2=leafX+Math.cos(a+Math.PI/4)*.43,y2=2.23+Math.sin(a+Math.PI/4)*.43;
+  beam(leaf,point(x,y,gateZ+.192),point(x2,y2,gateZ+.192),.031,goldLight);
+ }
+ doorLeaves.push({leaf,d,pivot:porchX+d*1.74});
+}
+function gateOrbit(rx,ry,centerY,z,color){
+ for(let j=0;j<32;j++){
+  const a=j*Math.PI/16,b=(j+1)*Math.PI/16;
+  beam(threshold,point(porchX+Math.cos(a)*rx,centerY+Math.sin(a)*ry,z),
+   point(porchX+Math.cos(b)*rx,centerY+Math.sin(b)*ry,z),.065,color);
+ }
+}
+for(let i=0;i<18;i++){
+ const a=i*Math.PI/18,b=(i+1)*Math.PI/18,r=2.18,base=2.97;
+ const local=(ray,t,z)=>point(porchX+Math.cos(t)*ray,base+Math.sin(t)*ray,z);
+ const A=local(r,a,gateZ+.41),B=local(r,b,gateZ+.41),C=local(r-.34,b,gateZ+.41),D=local(r-.34,a,gateZ+.41);
+ face(threshold,[A,B,C,D],i%2?'#b996b4':'#aa84aa');
+ for(const rad of [r,r-.34])beam(threshold,local(rad,a,gateZ+.425),local(rad,b,gateZ+.425),.049,i%3?gold:goldLight);
+}
+gateOrbit(.60,.60,4.47,gateZ+.52,goldLight);
+gateOrbit(.78,.78,4.47,gateZ+.48,gold);
+octa(threshold,porchX,4.12,gateZ+.58,.29,.83,['#8ed2d4','#b5ebe6','#fff0ca','#5d8fbb']);
+function activeDoors(){
+ const opening=started?1:entering?smooth(clamp((entry-.10)/1.34,0,1)):0;
+ return doorLeaves.flatMap(({leaf,d,pivot})=>{
+  const theta=-d*opening*1.46,cos=Math.cos(theta),sin=Math.sin(theta);
+  return leaf.map(f=>({color:f.color,vertices:f.vertices.map(([x,y,z])=>{
+   const dx=x-pivot,dz=z-gateZ;
+   return point(pivot+dx*cos-dz*sin,y,gateZ+dx*sin+dz*cos);
+  })}));
+ });
+}
+
+let progress=.65,lane=0,yaw=.67,zoom=0,movePhase=0,walking=false,facing=Math.PI,started=false,hide=false,current=null,panel=null,peek=-1,lastFocus;
+let floorMessage=-2,entry=0,entering=false,pace=0,strafe=0,frameReady=false;
 const visited=new Set(),keys=new Set();
 const joy={id:null,x:0,y:0};
 let drag=null;
 const mapButtons=stations.map((s,i)=>{
  const b=document.createElement('button');
  b.className='mapCell';b.textContent=(i+1)+'樓　'+exhibits[i][0];
- b.onclick=()=>{closePanel(false);progress=s.s;lane=0;mark(i);openStation(i);};
+ b.onclick=()=>{closePanel(false);progress=s.s;lane=0;pace=0;strafe=0;frameReady=false;mark(i);openStation(i);};
  $('mapGrid').append(b);return b;
 });
 function mark(i){
@@ -317,7 +433,7 @@ function mark(i){
  $('progress').textContent=visited.size+'／10 站';
 }
 function resetInput(){
- keys.clear();joy.id=null;drag=null;joy.x=joy.y=0;$('knob').style.transform='';
+ keys.clear();pace=0;strafe=0;joy.id=null;drag=null;joy.x=joy.y=0;$('knob').style.transform='';
 }
 function openPanel(id){
  lastFocus=document.activeElement;
@@ -365,9 +481,8 @@ $('mode').onclick=()=>{
  $('mode').setAttribute('aria-pressed',String(hide));
 };
 $('begin').onclick=()=>{
- started=true;
- $('start').hidden=true;
- for(const id of ['hud','stick','guide','view'])$(id).hidden=false;
+ if(entering||started)return;
+ entering=true;entry=0;resetInput();$('start').classList.add('entering');$('begin').disabled=true;
 };
 $('mapBtn').onclick=()=>openPanel('map');
 $('inspect').onclick=()=>{if(peek>=0)openStation(peek);};
@@ -412,7 +527,7 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
  if(drag?.id!==e.pointerId)return;
  yaw-=(e.clientX-drag.x)*.009;
- zoom=clamp(zoom+(e.clientY-drag.y)*.045,-2.7,6);
+ zoom=clamp(zoom+(e.clientY-drag.y)*.060,-3,10);
  drag.x=e.clientX;drag.y=e.clientY;
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
@@ -453,6 +568,7 @@ function character(p,heading,t){
 let width=0,height=0,ratio=1,sky;
 const camera={x:-1,y:0,z:0};
 function resize(){
+ frameReady=false;
  width=innerWidth;height=innerHeight;ratio=Math.min(devicePixelRatio||1,1.5);
  canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
  ctx.setTransform(ratio,0,0,ratio,0,0);
@@ -482,17 +598,21 @@ function background(sec){
  ctx.globalAlpha=1;
 }
 function frameCamera(p,dt){
- const narrow=width/height<.73;
- const dist=(started?(narrow?13.7:10.9):narrow?22:21)+zoom;
- const aim=started?{x:p.x-p.dx*lane*.03,y:p.y+.63,z:p.z-1.4}:{x:-1.1,y:3.0,z:-7.1};
- const smoothing=started?1-Math.exp(-dt*9):1;
+ const narrow=width/height<.78;
+ const f=entering?smooth(clamp(entry/2.2,0,1)):0;
+ const dist=(started?(narrow?15.8:15.1):mix(narrow?15.1:13.6,narrow?12.8:10.5,f))+zoom;
+ const aim=started?{x:p.x+p.dx*1.2,y:p.y+.62,z:p.z+p.dz*1.2}:
+  {x:porchX,y:mix(2.25,1.30,f),z:mix(gateZ,4.4,f)};
+ const smoothing=started&&frameReady?1-Math.exp(-dt*7):1;
  camera.x=mix(camera.x,aim.x,smoothing);camera.y=mix(camera.y,aim.y,smoothing);camera.z=mix(camera.z,aim.z,smoothing);
- const angle=started?yaw:.72;
- const rise=started?(narrow?8.1:7.0):12.3;
+ frameReady=true;
+ const angle=started?yaw:mix(.24,.09,f);
+ const rise=started?(narrow?10.3:10.8):mix(4.8,4.1,f);
  const slant=Math.hypot(dist,rise);
  const sx=Math.sin(angle),cx=Math.cos(angle),up=rise/slant,front=dist/slant;
- const focus=Math.min(width*.98,height*.95);
- return {x:camera.x+sx*dist,y:camera.y+rise,z:camera.z+cx*dist,sx,cx,up,front,focus,centerX:started?width*.51:width*(narrow?.50:.59),centerY:height*(started?.49:narrow?.62:.50)};
+ const focus=Math.min(width*1.13,height*.93);
+ return {x:camera.x+sx*dist,y:camera.y+rise,z:camera.z+cx*dist,sx,cx,up,front,focus,
+  centerX:started?width*.52:width*(narrow?.50:.68),centerY:height*(started?.49:narrow?.65:.51)};
 }
 function coordinates(v,c){
  const x=v[0]-c.x,y=v[1]-c.y,z=v[2]-c.z;
@@ -518,7 +638,8 @@ function render(p,dt,sec){
  character(p,facing,movePhase);
  const result=[];
  const range=started?25:35;
- for(const group of [terrain,scene,avatar]){
+ const gateVisible=p.z>-.4;
+ for(const group of gateVisible?[terrain,scene,threshold,activeDoors(),avatar]:[terrain,scene,avatar]){
   for(const item of group){
    const first=item.vertices[0];
    if(group===scene&&Math.abs(first[2]-camera.z)>range)continue;
@@ -540,9 +661,9 @@ function render(p,dt,sec){
   ctx.beginPath();ctx.moveTo(...f.q[0]);for(let i=1;i<f.q.length;i++)ctx.lineTo(...f.q[i]);
   ctx.closePath();ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle=f.color;ctx.stroke();
  }
- for(const {x,y,z,i} of stations){
-  if(started&&Math.abs(z-p.z)>9)continue;
-  const v=coordinates(point(x+Math.sign(x)*1.65,y+1.95+(i===9?.6:0),z),c);
+ for(const {y,z,i,signX,signZ} of stations){
+  if(!started||Math.abs(z-p.z)>10)continue;
+  const v=coordinates(point(signX,y+1.95+(i===9?.6:0),signZ),c);
   if(v[2]<.45)continue;
   const [a,b]=projection(v,c);
   if(a<0||a>width||b<0||b>height)continue;
@@ -556,11 +677,25 @@ function render(p,dt,sec){
 let clock=0,previous=null;
 function update(dt){
  const old=progress,oldLane=lane;
- if(started&&!panel){
+ if(entering){
+  entry+=dt;
+  const t=reduced?1:clamp((entry-.24)/1.77,0,1);
+  progress=mix(.65,path[0].length-.15,smooth(t));
+  $('entryFade').style.opacity=String(reduced?0:clamp((entry-1.74)/.36,0,1)*(1-clamp((entry-2.20)/.16,0,1)));
+  if(reduced||entry>=2.36){
+   entering=false;started=true;frameReady=false;
+   $('start').hidden=true;
+   for(const id of ['hud','stick','guide','view'])$(id).hidden=false;
+  }
+ }else if(started&&!panel){
   const y=Number(keys.has('ArrowUp')||keys.has('KeyW'))-Number(keys.has('ArrowDown')||keys.has('KeyS'))-joy.y;
   const x=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'))+joy.x;
-  if(Math.abs(y)>.09)progress=clamp(progress+clamp(y,-1,1)*dt*5.65,0,total);
-  if(Math.abs(x)>.09)lane=clamp(lane+clamp(x,-1,1)*dt*1.55,-.68,.68);
+  const toPace=Math.abs(y)>.09?clamp(y,-1,1)*5.1:0;
+  const toStrafe=Math.abs(x)>.09?clamp(x,-1,1)*1.76:0;
+  pace=toPace?mix(pace,toPace,1-Math.exp(-dt*14)):0;
+  strafe=toStrafe?mix(strafe,toStrafe,1-Math.exp(-dt*15)):0;
+  progress=clamp(progress+pace*dt,0,total);
+  lane=clamp(lane+strafe*dt,-.86,.86);
  }
  const p=locate(progress);
  const v=progress-old,a=lane-oldLane;
@@ -571,7 +706,7 @@ function update(dt){
   facing+=delta*Math.min(1,dt*15);
   movePhase+=dt*16;
  }
- peek=stations.findIndex(s=>Math.abs(s.s-progress)<2);
+ peek=stations.findIndex(s=>Math.abs(s.s-progress)<1.35);
  $('inspect').hidden=!started||peek<0||!!panel;
  if(peek>=0&&started)mark(peek);
  const level=progress>=total-.15?-1:peek>=0?peek:-2;
@@ -582,9 +717,12 @@ function update(dt){
  return p;
 }
 function loop(now){
- const dt=previous===null?1/60:clamp((now-previous)/1000,0,.05);previous=now;
+ const dt=previous===null?1/60:clamp((now-previous)/1000,0,.08);previous=now;
  clock+=dt;
- if(!document.hidden)render(update(dt),dt,clock);
+ if(!document.hidden){
+  const p=update(dt);
+  if(!panel||!frameReady)render(p,dt,clock);
+ }
  requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
