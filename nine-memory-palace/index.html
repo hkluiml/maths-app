@@ -675,10 +675,10 @@ function render(p,dt,sec){
  }
 }
 let clock=0,previous=null;
-function update(dt){
+function update(dt,elapsed=dt){
  const old=progress,oldLane=lane;
  if(entering){
-  entry+=dt;
+  entry+=elapsed;
   const t=reduced?1:clamp((entry-.24)/1.77,0,1);
   progress=mix(.65,path[0].length-.15,smooth(t));
   $('entryFade').style.opacity=String(reduced?0:clamp((entry-1.74)/.36,0,1)*(1-clamp((entry-2.20)/.16,0,1)));
@@ -717,10 +717,11 @@ function update(dt){
  return p;
 }
 function loop(now){
- const dt=previous===null?1/60:clamp((now-previous)/1000,0,.08);previous=now;
+ const elapsed=previous===null?1/60:Math.max(0,(now-previous)/1000);previous=now;
+ const dt=Math.min(elapsed,.12);
  clock+=dt;
  if(!document.hidden){
-  const p=update(dt);
+  const p=update(dt,elapsed);
   if(!panel||!frameReady)render(p,dt,clock);
  }
  requestAnimationFrame(loop);
