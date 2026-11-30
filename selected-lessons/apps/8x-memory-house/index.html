@@ -33,6 +33,30 @@ body.outside .hud,body.outside .top,body.entering #stick,body.entering .help{dis
 .icon.is-hidden-mode{color:#56416f;background:#ffe7a5}
 #mapPanel{background:#49426888}#mapPanel .card{color:#4d426a;background:#fff9ef;border:2px solid #fff;border-radius:23px}
 #mapPanel h2{color:#564270}#mapPanel .secondary,#mapPanel .close{background:#eee2fa;color:#4e3c6e;border:1px solid #e3cdf1}
+:root{--jump-size:clamp(76px,18vmin,108px)}
+#jumpButton{
+  position:absolute;
+  right:calc(env(safe-area-inset-right) + clamp(20px,5vw,64px));
+  bottom:calc(env(safe-area-inset-bottom) + clamp(32px,8dvh,76px));
+  width:var(--jump-size);
+  height:var(--jump-size);
+  z-index:4;
+  border:2px solid #fff;
+  border-radius:50%;
+  background:linear-gradient(165deg,#fff4cb,#ffd88b);
+  color:#554568;
+  font-size:clamp(27px,6vmin,38px);
+  box-shadow:0 4px 0 #806499,0 8px 20px #5c678959;
+  touch-action:none;
+}
+body:not(.world-ready) #jumpButton,.entering #jumpButton,.detail #jumpButton,
+body:has(#mapPanel:not([hidden])) #jumpButton{display:none}
+@media(pointer:coarse){
+  #inspect{
+    right:calc(env(safe-area-inset-right) + clamp(20px,5vw,64px));
+    bottom:calc(env(safe-area-inset-bottom) + clamp(32px,8dvh,76px) + var(--jump-size) + 14px);
+  }
+}
 </style>
 <style id="touch-selection-style">
 html.touch-game,
@@ -77,9 +101,10 @@ html.touch-game *::after {
 <div id="world" aria-label="八的乘法立體記憶之家"></div>
 <div class="hud"><div class="plate"><div class="mark">8</div><div><h1>八的乘法・記憶之家</h1><div id="progress">已探索 1／10 站</div></div></div><div class="guide" id="guide">自由探索大廳</div></div>
 <div class="top"><button class="icon" id="numbersToggle" aria-pressed="false">隱藏數字</button><button class="icon" id="mapButton" aria-label="站點地圖" title="站點地圖">地圖</button><button class="icon" id="returnOutside" aria-label="回到門外" title="回到門外"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7M5.5 9v11h13V9M10 20v-6h4v6"/></svg></button><button class="icon" id="full" aria-label="全螢幕" title="全螢幕">⛶</button></div>
-<div class="help" id="insideHelp"><span class="desktopHelp">WASD／方向鍵移動 · 拖曳轉視角 · E 查看</span><span class="touchHelp">左下搖桿移動 · 拖畫面轉視角</span></div>
-<div class="help" id="outsideHelp"><span class="desktopHelp">WASD／方向鍵移動</span><span class="touchHelp">左下搖桿移動</span></div>
+<div class="help" id="insideHelp"><span class="desktopHelp">WASD／方向鍵移動 · 拖曳轉視角 · E 查看 · 空白鍵跳</span><span class="touchHelp">左下搖桿移動 · 拖畫面轉視角</span></div>
+<div class="help" id="outsideHelp"><span class="desktopHelp">WASD／方向鍵移動 · 空白鍵跳</span><span class="touchHelp">左下搖桿移動</span></div>
 <div id="stick" aria-label="移動搖桿"><div id="knob"></div></div>
+<button type="button" id="jumpButton">跳</button>
 <button id="inspect" hidden>查看</button>
 <section id="detailPanel" aria-label="模型特寫" hidden>
 <button class="icon" id="detailNumbersToggle" aria-pressed="false">隱藏數字</button>
@@ -1248,6 +1273,9 @@ let near=null, yaw=initialYaw, pitch=.98, drag=null, pointerStick=null;
 const visited=new Set([0]);
 const keys=new Set();
 let joyX=0,joyY=0;
+let jumpStarted=null;
+const jumpDuration=620;
+const jumpHeight=.95;
 let hideNumbers=false;
 const numberButtons=[$('numbersToggle'),$('detailNumbersToggle')];
 function setHiddenNumbers(hidden){
@@ -1272,7 +1300,19 @@ function setGuide(){
   $('progress').textContent='已探索 '+visited.size+'／10 站';
   $('guide').textContent=visited.size===stations.length?'十站完成！可開地圖重溫。':'自由探索大廳';
 }
+function startJump(){
+  if(!visibleOverlay()&&jumpStarted===null)jumpStarted=performance.now();
+}
+const jumpButton=$('jumpButton');
+jumpButton.onpointerdown=event=>{
+  if(event.button===0)startJump();
+};
+jumpButton.onclick=event=>{
+  if(event.detail===0)startJump();
+};
 function clearControls(){
+  if(jumpStarted!==null)body.position.y=0;
+  jumpStarted=null;
   keys.clear();joyX=joyY=0;pointerStick=null;drag=null;
   $('knob').style.transform='';
 }
@@ -1342,6 +1382,11 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(visibleOverlay()) return;
+  if(e.code==='Space'&&!(e.target instanceof HTMLButtonElement)){
+    e.preventDefault();
+    if(!e.repeat)startJump();
+    return;
+  }
   if(e.code==='KeyE'&&!e.repeat&&entryState==='inside'){openStation(near);return;}
   if(/^(Arrow|Key[WASD]$)/.test(e.code)){e.preventDefault();keys.add(e.code);}
 });
@@ -1425,6 +1470,11 @@ function animateWalk(now,dt,moving){
     arms[i].rotation.x=T.MathUtils.lerp(arms[i].rotation.x,-amount*.7,.23);
   }
   body.position.y=moving?.065*Math.abs(Math.sin(gait)):.02*Math.sin(now/320);
+  if(jumpStarted!==null){
+    const progress=Math.max(0,(now-jumpStarted)/jumpDuration);
+    if(progress>=1)jumpStarted=null;
+    else body.position.y+=4*jumpHeight*progress*(1-progress);
+  }
   scarf.rotation.z=.43+(moving?.105:.025)*Math.sin(now*.009);
 }
 function tick(now){
