@@ -122,7 +122,15 @@ const terrain=[],scene=[];
 function face(group,vertices,color){group.push({vertices,color});}
 function prism(group,x,y,z,outline,h,top,side){
  const at=(p,d)=>point(x+p[0],y+d,z+p[1]);
- face(group,outline.map(p=>at(p,h)),top);
+ if(group===scene&&outline.length===4&&h>.28&&outline[2][0]-outline[0][0]>2.9){
+  const width=outline[2][0]-outline[0][0],depth=outline[2][1]-outline[0][1];
+  const nx=Math.ceil(width/.65),nz=Math.ceil(depth/.65);
+  for(let row=0;row<nz;row++)for(let col=0;col<nx;col++){
+   const a=outline[0][0]+width*col/nx,b=outline[0][1]+depth*row/nz;
+   const u=a+width/nx,v=b+depth/nz;
+   face(group,[[a,b],[u,b],[u,v],[a,v]].map(p=>at(p,h)),top);
+  }
+ }else face(group,outline.map(p=>at(p,h)),top);
  for(let i=0;i<outline.length;i++){
   const a=outline[i],b=outline[(i+1)%outline.length];
   face(group,[at(a,0),at(b,0),at(b,h),at(a,h)],Array.isArray(side)?side[i%side.length]:side);
@@ -290,7 +298,7 @@ for(const station of stations){
    beam(scene,point(bx-side*.65,by+.23,z-.18),point(bx,by+.64,z+.18),.13,accent);break;
  }
 }
-let progress=0,lane=0,yaw=.67,zoom=0,movePhase=0,walking=false,facing=0,started=false,hide=false,current=null,panel=null,peek=-1,lastFocus;
+let progress=.65,lane=0,yaw=.67,zoom=0,movePhase=0,walking=false,facing=Math.PI/2,started=false,hide=false,current=null,panel=null,peek=-1,lastFocus;
 let floorMessage=-2;
 const visited=new Set(),keys=new Set();
 const joy={id:null,x:0,y:0};
