@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>9 的乘法｜拿走糖果</title>
+<style>
+:root {
+  color-scheme: light;
+  font-family: system-ui, "PingFang HK", "Microsoft JhengHei", sans-serif;
+  color: #233858;
+  background: #f8f1df;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(8px, 2.4vw, 32px);
+}
+main {
+  --piece: clamp(26px, 4.8vw, 66px);
+  width: min(100%, 1120px);
+  padding: clamp(12px, 2.4vw, 30px);
+  border: 2px solid #ead8ad;
+  border-radius: 30px;
+  background: #fffdfa;
+  box-shadow: 0 7px 0 #e9d9b5, 0 18px 45px #8074501c;
+}
+header, nav, footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+header { justify-content: space-between; }
+h1 { margin: 0; font-size: clamp(24px, 4.1vw, 43px); line-height: 1.14; }
+button {
+  min-height: 44px;
+  padding: 7px 17px;
+  border: 1px solid #b8c6da;
+  border-bottom-width: 3px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: clamp(15px, 2.3vw, 22px);
+  font-weight: 750;
+  color: #233858;
+  background: #edf5ff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button[aria-pressed="true"] { background: #cde7ff; border-color: #7dadd2; }
+button:focus-visible { outline: 3px solid #614397; outline-offset: 2px; }
+button:disabled { opacity: .55; cursor: default; }
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(9px, 3vw, 32px);
+  padding: clamp(11px, 3vw, 34px);
+  margin-block: clamp(10px, 2vw, 22px);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 50% 0%, #f6fcff, #dceefa);
+  border: 1px solid #c9dfeb;
+}
+.trays { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(10px, 2.5vw, 26px); }
+.tray { --rim: #8bd5cc; --well: #77bcb4; --edge: #47968d; --sweet: #f8ba44; --base: #a95d1c; text-align: center; }
+.tray:nth-child(2) { --rim: #c9b6f3; --well: #ae99dd; --edge: #8167b4; --sweet: #f59abb; --base: #9d3f68; }
+.tray h2, .removed h2 { font-size: clamp(16px, 2.7vw, 31px); margin: 0 0 8px; }
+.slots {
+  display: grid;
+  grid-template-columns: repeat(5, var(--piece));
+  gap: clamp(2px, .45vw, 5px);
+  padding: clamp(4px, .75vw, 9px);
+  border-radius: clamp(10px, 2vw, 21px);
+  border: 2px solid var(--edge);
+  background: var(--rim);
+  box-shadow: 0 7px 0 var(--edge), 0 12px 10px #31597336;
+}
+.slot {
+  width: var(--piece);
+  height: calc(var(--piece) * .79);
+  border-radius: 42%;
+  display: grid;
+  place-items: center;
+  background: var(--well);
+  box-shadow: inset 0 3px 5px #32435445, 0 1px 1px #ffffff75;
+}
+.sweet {
+  display: block;
+  width: calc(var(--piece) * .74);
+  height: calc(var(--piece) * .58);
+  border: 1px solid var(--base);
+  border-radius: 48% 48% 43% 43%;
+  background:
+    radial-gradient(ellipse at 34% 24%, #ffffffc9 0 9%, transparent 13%),
+    radial-gradient(ellipse at 40% 12%, #ffffff65, transparent 55%),
+    var(--sweet);
+  box-shadow: inset 0 -4px 6px #73345642, 0 4px 0 var(--base), 0 6px 5px #2d344a54;
+}
+.removed {
+  --sweet: #f8ba44; --base: #a95d1c;
+  text-align: center;
+  padding: clamp(5px, 1vw, 12px);
+  border: 1px solid #d9a5a8;
+  border-radius: 17px;
+  background: #fff0eb;
+  color: #842f54;
+}
+.removed h2 { font-size: clamp(14px, 2vw, 23px); }
+.destinations { display: flex; justify-content: center; gap: 4px; }
+.destination { border: 1px dashed #b9788b; background: #fffaf5; box-shadow: none; }
+.sweet.pink { --sweet: #f59abb; --base: #9d3f68; }
+.flying {
+  --sweet: #f8ba44;
+  --base: #a95d1c;
+  position: fixed;
+  z-index: 2;
+  margin: 0;
+  pointer-events: none;
+  transform-origin: center;
+  will-change: transform;
+}
+output {
+  display: block;
+  text-align: center;
+  color: #244b63;
+  font-size: clamp(26px, 5.1vw, 55px);
+  font-weight: 850;
+  line-height: 1.13;
+  font-variant-numeric: tabular-nums;
+}
+footer { justify-content: center; margin-top: clamp(7px, 1.6vw, 15px); }
+#move { background: #27705d; border-color: #185343; color: white; }
+#reset { background: #fff5d9; border-color: #dcca97; }
+button:active:not(:disabled) { transform: translateY(1px); }
+@media (max-width: 690px) {
+  main { --piece: clamp(26px, 8vw, 46px); }
+  .stage { grid-template-columns: 1fr; }
+  .trays { flex-direction: column; align-items: center; }
+  .removed { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .removed h2 { margin: 0; }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  main { --piece: clamp(21px, 3.4vw, 40px); padding: 10px 14px; }
+  .stage { grid-template-columns: minmax(0, 1fr) auto; padding: 12px; }
+  .trays { flex-direction: row; }
+  button { min-height: 42px; }
+}
+#credit {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(7px, env(safe-area-inset-bottom));
+  color: #62636D;
+  opacity: .85;
+  font: 500 12px/20px system-ui, sans-serif;
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>拿走糖果</h1>
+    <nav aria-label="選擇算式">
+      <button type="button" data-groups="1" aria-pressed="true">9 × 1</button>
+      <button type="button" data-groups="2" aria-pressed="false">9 × 2</button>
+    </nav>
+  </header>
+  <section class="stage" aria-label="糖果示範">
+    <div class="trays" id="trays"></div>
+    <div class="removed">
+      <h2 id="removed">拿走 0 顆</h2>
+      <div class="destinations" id="destinations" aria-hidden="true"></div>
+    </div>
+  </section>
+  <output id="equation" aria-live="polite">10 − 1 ＝ ？</output>
+  <footer>
+    <button type="button" id="move">拿走 1 顆</button>
+    <button type="button" id="reset">重來</button>
+  </footer>
+</main>
+<small id="credit">設計及開發：呂文樂</small>
+<script>
+const trays = document.getElementById("trays");
+const destinations = document.getElementById("destinations");
+const removedLabel = document.getElementById("removed");
+const equation = document.getElementById("equation");
+const moveButton = document.getElementById("move");
+const switches = [...document.querySelectorAll("[data-groups]")];
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let groups = 1;
+let taken = 0;
+let run = 0;
+let busy = false;
+let flight = null;
+
+function element(tag, className) {
+  const node = document.createElement(tag);
+  node.className = className;
+  return node;
+}
+
+function reset(next = groups) {
+  ++run;
+  flight?.animation.cancel();
+  flight?.node.remove();
+  flight = null;
+  groups = next;
+  taken = 0;
+  busy = false;
+  trays.replaceChildren();
+  destinations.replaceChildren();
+  for (let group = 0; group < groups; group++) {
+    const tray = element("div", "tray");
+    const label = document.createElement("h2");
+    label.textContent = "10 顆";
+    const slots = element("div", "slots");
+    slots.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 10; i++) {
+      const slot = element("div", "slot");
+      slot.append(element("span", "sweet"));
+      slots.append(slot);
+    }
+    tray.append(label, slots);
+    trays.append(tray);
+    destinations.append(element("div", "slot destination"));
+  }
+  for (const button of switches) {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.groups) === groups));
+  }
+  removedLabel.textContent = "拿走 0 顆";
+  equation.textContent = `${10 * groups} − ${groups} ＝ ？`;
+  moveButton.textContent = groups === 1 ? "拿走 1 顆" : "每盒拿走 1 顆";
+  moveButton.disabled = false;
+}
+
+async function removeOne(group, currentRun) {
+  const tray = trays.children[group];
+  const sweet = tray.querySelector(".slot:last-child .sweet");
+  const endSlot = destinations.children[group];
+  if (!reducedMotion.matches && typeof sweet.animate === "function") {
+    const start = sweet.getBoundingClientRect();
+    const end = endSlot.getBoundingClientRect();
+    const dx = end.left + (end.width - start.width) / 2 - start.left;
+    const dy = end.top + (end.height - start.height) / 2 - start.top;
+    const clone = element("span", group === 1 ? "sweet flying pink" : "sweet flying");
+    clone.setAttribute("aria-hidden", "true");
+    Object.assign(clone.style, {
+      left: start.left + "px", top: start.top + "px",
+      width: start.width + "px", height: start.height + "px"
+    });
+    document.body.append(clone);
+    sweet.hidden = true;
+    const animation = clone.animate([
+      {transform: "perspective(400px) translate3d(0,0,0)"},
+      {transform: `perspective(400px) translate3d(${dx * .48}px,${dy * .48 - 42}px,36px) rotateY(36deg) rotateZ(12deg)`},
+      {transform: `perspective(400px) translate3d(${dx}px,${dy}px,0)`}
+    ], {duration: 660, easing: "ease-in-out", fill: "forwards"});
+    flight = {node: clone, animation};
+    try {
+      await animation.finished;
+    } catch {
+      return;
+    } finally {
+      clone.remove();
+      if (flight?.node === clone) flight = null;
+    }
+  }
+  if (currentRun !== run) return;
+  sweet.remove();
+  if (group === 1) sweet.classList.add("pink");
+  sweet.hidden = false;
+  endSlot.append(sweet);
+  tray.querySelector("h2").textContent = "9 顆";
+  removedLabel.textContent = `拿走 ${++taken} 顆`;
+}
+
+async function play() {
+  if (busy) return;
+  if (taken === groups) reset();
+  busy = true;
+  moveButton.disabled = true;
+  const currentRun = run;
+  for (let group = 0; group < groups; group++) {
+    await removeOne(group, currentRun);
+    if (currentRun !== run) return;
+  }
+  equation.textContent = `${10 * groups} − ${groups} ＝ ${9 * groups}`;
+  busy = false;
+  moveButton.textContent = "再播一次";
+  moveButton.disabled = false;
+}
+
+for (const button of switches) {
+  button.addEventListener("click", () => reset(Number(button.dataset.groups)));
+}
+moveButton.addEventListener("click", play);
+document.getElementById("reset").addEventListener("click", () => reset());
+reset();
+</script>
+</body>
+</html>
