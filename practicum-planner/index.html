@@ -96,6 +96,7 @@ html,body,button,input,select,textarea,a,[role=&quot;button&quot;],.datebox,.cal
 #exam-schedule .exam-duty{background:#e0eff8}
 #exam-schedule .exam-duty:last-child{background:#f7e5f2}
 #exam-schedule small{line-height:1.2}
+#exam-schedule .exam-milestone&gt;*{border-top:1px solid #d2af78;background:#fff5df}
 #exam-schedule .exam-time-note{display:block;color:#784619;font-size:.86em;font-weight:700}
 .week-nav:has(#special-schedule-select:not([hidden])) input{width:102px}
 @media(max-width:390px){.week-nav:has(#special-schedule-select:not([hidden])) #week-range{display:none}}
@@ -229,18 +230,24 @@ function updateSpecialView(date){
 }
 function renderExamSchedule(){
  const slots=[
-  [&#x27;班務&#x27;,&#x27;07:45&#x27;,&#x27;08:20&#x27;,&#x27;&#x27;,&#x27;&#x27;,&#x27;08:15 到特別室&#x27;],
-  [&#x27;第一節&#x27;,&#x27;08:40&#x27;,&#x27;09:40&#x27;,&#x27;P2／P3 {subject}閱讀卷&#x27;,&#x27;學生活動中心&#x27;,&#x27;08:30 提早開考&#x27;],
-  [&#x27;小息&#x27;,&#x27;09:40&#x27;,&#x27;09:55&#x27;,&#x27;&#x27;,&#x27;&#x27;],
-  [&#x27;第二節&#x27;,&#x27;09:55&#x27;,&#x27;10:55&#x27;,&#x27;P4 {subject}閱讀卷&#x27;,&#x27;510 Mac Lab&#x27;,&#x27;09:45 提早開考&#x27;],
-  [&#x27;小息&#x27;,&#x27;10:55&#x27;,&#x27;11:15&#x27;,&#x27;&#x27;,&#x27;&#x27;],
-  [&#x27;第三節&#x27;,&#x27;11:15&#x27;,&#x27;12:15&#x27;,&#x27;P5 {subject}寫作卷&#x27;,&#x27;512 Maker Lab&#x27;,&#x27;11:05 提早開考&#x27;],
+  [&#x27;班務&#x27;,&#x27;07:45&#x27;,&#x27;08:15&#x27;,&#x27;&#x27;,&#x27;&#x27;],
+  [&#x27;&#x27;,&#x27;08:15&#x27;,&#x27;08:20&#x27;,&#x27;&#x27;,&#x27;&#x27;,&#x27;到特別室&#x27;],
+  [&#x27;&#x27;,&#x27;08:20&#x27;,&#x27;08:30&#x27;,&#x27;&#x27;,&#x27;&#x27;],
+  [&#x27;&#x27;,&#x27;08:30&#x27;,&#x27;08:40&#x27;,&#x27;&#x27;,&#x27;&#x27;,&#x27;提早開考&#x27;],
+  [&#x27;第一節&#x27;,&#x27;08:40&#x27;,&#x27;09:40&#x27;,&#x27;P2／P3 {subject}閱讀卷&#x27;,&#x27;學生活動中心&#x27;],
+  [&#x27;小息&#x27;,&#x27;09:40&#x27;,&#x27;09:45&#x27;,&#x27;&#x27;,&#x27;&#x27;],
+  [&#x27;&#x27;,&#x27;09:45&#x27;,&#x27;09:55&#x27;,&#x27;&#x27;,&#x27;&#x27;,&#x27;提早開考&#x27;],
+  [&#x27;第二節&#x27;,&#x27;09:55&#x27;,&#x27;10:55&#x27;,&#x27;P4 {subject}閱讀卷&#x27;,&#x27;510 Mac Lab&#x27;],
+  [&#x27;小息&#x27;,&#x27;10:55&#x27;,&#x27;11:05&#x27;,&#x27;&#x27;,&#x27;&#x27;],
+  [&#x27;&#x27;,&#x27;11:05&#x27;,&#x27;11:15&#x27;,&#x27;&#x27;,&#x27;&#x27;,&#x27;提早開考&#x27;],
+  [&#x27;第三節&#x27;,&#x27;11:15&#x27;,&#x27;12:15&#x27;,&#x27;P5 {subject}寫作卷&#x27;,&#x27;512 Maker Lab&#x27;],
+  [&#x27;&#x27;,&#x27;12:15&#x27;,&#x27;12:30&#x27;,&#x27;&#x27;,&#x27;&#x27;],
   [&#x27;班務&#x27;,&#x27;12:30&#x27;,&#x27;12:45&#x27;,&#x27;&#x27;,&#x27;&#x27;]
  ];
  const body=examTable.tBodies[0];
  body.replaceChildren();
- examTable.style.gridTemplateRows=&#x27;var(--row-heading) &#x27;+slots.map(([,start,end])=&gt;
-  &#x27;minmax(0,&#x27;+(minutesOf(end)-minutesOf(start))+&#x27;fr)&#x27;
+ examTable.style.gridTemplateRows=&#x27;var(--row-heading) &#x27;+slots.map(([,start,end,,,timeNote])=&gt;
+  &#x27;minmax(&#x27;+(timeNote?&#x27;28px&#x27;:&#x27;0&#x27;)+&#x27;,&#x27;+(minutesOf(end)-minutesOf(start))+&#x27;fr)&#x27;
  ).join(&#x27; &#x27;);
  for(const [period,start,end,details,location,timeNote] of slots){
   const row=body.insertRow();
@@ -252,8 +259,9 @@ function renderExamSchedule(){
   row.append(heading);
   const time=row.insertCell();
   time.className=&#x27;time&#x27;;
-  time.textContent=start+&#x27;–&#x27;+end;
+  time.textContent=timeNote?start:start+&#x27;–&#x27;+end;
   if(timeNote){
+   row.className=&#x27;exam-milestone&#x27;;
    const reminder=document.createElement(&#x27;small&#x27;);
    reminder.className=&#x27;exam-time-note&#x27;;
    reminder.textContent=timeNote;
