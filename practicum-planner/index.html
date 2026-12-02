@@ -96,6 +96,7 @@ html,body,button,input,select,textarea,a,[role=&quot;button&quot;],.datebox,.cal
 #exam-schedule .exam-duty{background:#e0eff8}
 #exam-schedule .exam-duty:last-child{background:#f7e5f2}
 #exam-schedule small{line-height:1.2}
+#exam-schedule .exam-time-note{display:block;color:#784619;font-size:.86em;font-weight:700}
 .week-nav:has(#special-schedule-select:not([hidden])) input{width:102px}
 @media(max-width:390px){.week-nav:has(#special-schedule-select:not([hidden])) #week-range{display:none}}
 .half-day-schedule{grid-template-columns:minmax(65px,23%) minmax(84px,25%) minmax(0,1fr)}
@@ -228,12 +229,12 @@ function updateSpecialView(date){
 }
 function renderExamSchedule(){
  const slots=[
-  [&#x27;班務&#x27;,&#x27;07:45&#x27;,&#x27;08:20&#x27;,&#x27;第一節監考 08:15 到特別室&#x27;,&#x27;&#x27;],
-  [&#x27;第一節&#x27;,&#x27;08:40&#x27;,&#x27;09:40&#x27;,&#x27;P2／P3 {subject}閱讀卷&#x27;,&#x27;學生活動中心 · 提早開考 08:30&#x27;],
+  [&#x27;班務&#x27;,&#x27;07:45&#x27;,&#x27;08:20&#x27;,&#x27;&#x27;,&#x27;&#x27;,&#x27;08:15 到特別室&#x27;],
+  [&#x27;第一節&#x27;,&#x27;08:40&#x27;,&#x27;09:40&#x27;,&#x27;P2／P3 {subject}閱讀卷&#x27;,&#x27;學生活動中心&#x27;,&#x27;08:30 提早開考&#x27;],
   [&#x27;小息&#x27;,&#x27;09:40&#x27;,&#x27;09:55&#x27;,&#x27;&#x27;,&#x27;&#x27;],
-  [&#x27;第二節&#x27;,&#x27;09:55&#x27;,&#x27;10:55&#x27;,&#x27;P4 {subject}閱讀卷&#x27;,&#x27;510 Mac Lab · 提早開考 09:45&#x27;],
+  [&#x27;第二節&#x27;,&#x27;09:55&#x27;,&#x27;10:55&#x27;,&#x27;P4 {subject}閱讀卷&#x27;,&#x27;510 Mac Lab&#x27;,&#x27;09:45 提早開考&#x27;],
   [&#x27;小息&#x27;,&#x27;10:55&#x27;,&#x27;11:15&#x27;,&#x27;&#x27;,&#x27;&#x27;],
-  [&#x27;第三節&#x27;,&#x27;11:15&#x27;,&#x27;12:15&#x27;,&#x27;P5 {subject}寫作卷&#x27;,&#x27;512 Maker Lab · 提早開考 11:05&#x27;],
+  [&#x27;第三節&#x27;,&#x27;11:15&#x27;,&#x27;12:15&#x27;,&#x27;P5 {subject}寫作卷&#x27;,&#x27;512 Maker Lab&#x27;,&#x27;11:05 提早開考&#x27;],
   [&#x27;班務&#x27;,&#x27;12:30&#x27;,&#x27;12:45&#x27;,&#x27;&#x27;,&#x27;&#x27;]
  ];
  const body=examTable.tBodies[0];
@@ -241,7 +242,7 @@ function renderExamSchedule(){
  examTable.style.gridTemplateRows=&#x27;var(--row-heading) &#x27;+slots.map(([,start,end])=&gt;
   &#x27;minmax(0,&#x27;+(minutesOf(end)-minutesOf(start))+&#x27;fr)&#x27;
  ).join(&#x27; &#x27;);
- for(const [period,start,end,details,note] of slots){
+ for(const [period,start,end,details,location,timeNote] of slots){
   const row=body.insertRow();
   row.dataset.start=minutesOf(start);
   row.dataset.minutes=minutesOf(end)-minutesOf(start);
@@ -252,15 +253,21 @@ function renderExamSchedule(){
   const time=row.insertCell();
   time.className=&#x27;time&#x27;;
   time.textContent=start+&#x27;–&#x27;+end;
+  if(timeNote){
+   const reminder=document.createElement(&#x27;small&#x27;);
+   reminder.className=&#x27;exam-time-note&#x27;;
+   reminder.textContent=timeNote;
+   time.append(reminder);
+  }
   for(const subject of [&#x27;中文&#x27;,&#x27;英文&#x27;]){
    const cell=row.insertCell();
    const content=document.createElement(&#x27;span&#x27;);
    content.className=&#x27;cell-content&#x27;;
    content.textContent=details.replace(&#x27;{subject}&#x27;,subject);
-   if(note){
+   if(location){
     cell.className=&#x27;exam-duty&#x27;;
     const secondary=document.createElement(&#x27;small&#x27;);
-    secondary.textContent=note;
+    secondary.textContent=location;
     content.append(secondary);
    }
    cell.append(content);
