@@ -232,7 +232,7 @@ function renderExamSchedule(){
  const slots=[
   [&#x27;班務&#x27;,&#x27;07:45&#x27;,&#x27;08:15&#x27;,&#x27;&#x27;,&#x27;&#x27;],
   [&#x27;&#x27;,&#x27;08:15&#x27;,&#x27;08:20&#x27;,&#x27;&#x27;,&#x27;&#x27;,&#x27;到特別室&#x27;],
-  [&#x27;&#x27;,&#x27;08:20&#x27;,&#x27;08:30&#x27;,&#x27;&#x27;,&#x27;&#x27;],
+  [&#x27;&#x27;,&#x27;08:20&#x27;,&#x27;08:30&#x27;,&#x27;&#x27;,&#x27;&#x27;,&#x27;&#x27;,true],
   [&#x27;&#x27;,&#x27;08:30&#x27;,&#x27;08:40&#x27;,&#x27;&#x27;,&#x27;&#x27;,&#x27;提早開考&#x27;],
   [&#x27;第一節&#x27;,&#x27;08:40&#x27;,&#x27;09:40&#x27;,&#x27;P2／P3 {subject}閱讀卷&#x27;,&#x27;學生活動中心&#x27;],
   [&#x27;小息&#x27;,&#x27;09:40&#x27;,&#x27;09:45&#x27;,&#x27;&#x27;,&#x27;&#x27;],
@@ -249,7 +249,7 @@ function renderExamSchedule(){
  examTable.style.gridTemplateRows=&#x27;var(--row-heading) &#x27;+slots.map(([,start,end,,,timeNote])=&gt;
   &#x27;minmax(&#x27;+(timeNote?&#x27;28px&#x27;:&#x27;0&#x27;)+&#x27;,&#x27;+(minutesOf(end)-minutesOf(start))+&#x27;fr)&#x27;
  ).join(&#x27; &#x27;);
- for(const [period,start,end,details,location,timeNote] of slots){
+ for(const [period,start,end,details,location,timeNote,highlight=Boolean(timeNote)] of slots){
   const row=body.insertRow();
   row.dataset.start=minutesOf(start);
   row.dataset.minutes=minutesOf(end)-minutesOf(start);
@@ -260,8 +260,8 @@ function renderExamSchedule(){
   const time=row.insertCell();
   time.className=&#x27;time&#x27;;
   time.textContent=timeNote?start:start+&#x27;–&#x27;+end;
+  if(highlight)row.className=&#x27;exam-milestone&#x27;;
   if(timeNote){
-   row.className=&#x27;exam-milestone&#x27;;
    const reminder=document.createElement(&#x27;small&#x27;);
    reminder.className=&#x27;exam-time-note&#x27;;
    reminder.textContent=timeNote;
