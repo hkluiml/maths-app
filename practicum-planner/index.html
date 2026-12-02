@@ -88,9 +88,11 @@ html,body,button,input,select,textarea,a,[role=&quot;button&quot;],.datebox,.cal
 @media print{.week-nav{display:none}}
 
 [hidden]{display:none!important}
-#half-day-toggle{background:#fff3bb;white-space:nowrap}
-.week-nav:has(#half-day-toggle:not([hidden])) input{width:102px}
-@media(max-width:360px){.week-nav:has(#half-day-toggle:not([hidden])) #week-range{display:none}}
+#special-schedule-select{font:inherit;font-size:12px;color:var(--ink);background:#fff3bb;border:1px solid #d8c985;border-radius:7px;min-height:26px;max-width:124px}
+.exam-duty{background:var(--yellow);font-weight:700}
+.half-day-schedule .exam-duty small{display:block}
+.week-nav:has(#special-schedule-select:not([hidden])) input{width:102px}
+@media(max-width:390px){.week-nav:has(#special-schedule-select:not([hidden])) #week-range{display:none}}
 .half-day-schedule{grid-template-columns:minmax(65px,23%) minmax(84px,25%) minmax(0,1fr)}
 .half-day-schedule thead th{font-size:12px}
 .half-day-schedule tbody th,.half-day-schedule tbody td{font-size:clamp(10px,2.8vw,14px)}
@@ -105,7 +107,12 @@ html:has(.half-day-schedule:not([hidden])) .wrap{margin-bottom:52px}
 &lt;div class=&quot;ios-blur-fix&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;
 &lt;main&gt;
 &lt;header&gt;&lt;div&gt;&lt;h1&gt;實習時間表&lt;span id=&quot;today-date&quot; class=&quot;today-date&quot;&gt;&lt;/span&gt;&lt;/h1&gt;&lt;p&gt;2026–2027 學年 · 一週工作概覽&lt;/p&gt;&lt;/div&gt;&lt;button type=&quot;button&quot; onclick=&quot;window.print()&quot;&gt;列印&lt;/button&gt;&lt;/header&gt;
-&lt;nav class=&quot;week-nav&quot; aria-label=&quot;切換時間表週次&quot;&gt;&lt;button id=&quot;previous-week&quot; type=&quot;button&quot; aria-label=&quot;上一週&quot;&gt;‹&lt;/button&gt;&lt;input id=&quot;week-picker&quot; type=&quot;date&quot; aria-label=&quot;選擇要查看或編輯的日期&quot;&gt;&lt;button id=&quot;next-week&quot; type=&quot;button&quot; aria-label=&quot;下一週&quot;&gt;›&lt;/button&gt;&lt;button id=&quot;current-week&quot; type=&quot;button&quot;&gt;本週&lt;/button&gt;&lt;span id=&quot;week-range&quot; aria-live=&quot;polite&quot;&gt;&lt;/span&gt;&lt;button id=&quot;half-day-toggle&quot; type=&quot;button&quot; aria-pressed=&quot;false&quot; hidden&gt;12/2 半日制&lt;/button&gt;&lt;/nav&gt;
+&lt;nav class=&quot;week-nav&quot; aria-label=&quot;切換時間表週次&quot;&gt;&lt;button id=&quot;previous-week&quot; type=&quot;button&quot; aria-label=&quot;上一週&quot;&gt;‹&lt;/button&gt;&lt;input id=&quot;week-picker&quot; type=&quot;date&quot; aria-label=&quot;選擇要查看或編輯的日期&quot;&gt;&lt;button id=&quot;next-week&quot; type=&quot;button&quot; aria-label=&quot;下一週&quot;&gt;›&lt;/button&gt;&lt;button id=&quot;current-week&quot; type=&quot;button&quot;&gt;本週&lt;/button&gt;&lt;span id=&quot;week-range&quot; aria-live=&quot;polite&quot;&gt;&lt;/span&gt;&lt;select id=&quot;special-schedule-select&quot; aria-label=&quot;選擇時間表&quot; hidden&gt;
+&lt;option value=&quot;&quot;&gt;每週時間表&lt;/option&gt;
+&lt;option value=&quot;2026-12-02&quot;&gt;12/2 半日制&lt;/option&gt;
+&lt;option value=&quot;2026-12-03&quot;&gt;12/3 監考&lt;/option&gt;
+&lt;option value=&quot;2026-12-04&quot;&gt;12/4 監考&lt;/option&gt;
+&lt;/select&gt;&lt;/nav&gt;
 &lt;div class=&quot;wrap&quot;&gt;&lt;table id=&quot;weekly-schedule&quot; aria-label=&quot;每週實習時間表&quot;&gt;
 &lt;colgroup&gt;&lt;col class=&quot;period&quot;&gt;&lt;col class=&quot;time&quot;&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;/colgroup&gt;
 &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot; style=&quot;grid-column:1;grid-row:1 / span 1&quot; data-duration=&quot;0&quot;&gt;&lt;span class=&quot;cell-content&quot;&gt;時段&lt;/span&gt;&lt;/th&gt;&lt;th scope=&quot;col&quot; style=&quot;grid-column:2;grid-row:1 / span 1&quot; data-duration=&quot;0&quot;&gt;&lt;span class=&quot;cell-content&quot;&gt;時間&lt;/span&gt;&lt;/th&gt;&lt;th scope=&quot;col&quot; style=&quot;grid-column:3;grid-row:1 / span 1&quot; data-duration=&quot;0&quot;&gt;&lt;span class=&quot;cell-content&quot;&gt;星期一&lt;/span&gt;&lt;/th&gt;&lt;th scope=&quot;col&quot; style=&quot;grid-column:4;grid-row:1 / span 1&quot; data-duration=&quot;0&quot;&gt;&lt;span class=&quot;cell-content&quot;&gt;星期二&lt;/span&gt;&lt;/th&gt;&lt;th scope=&quot;col&quot; style=&quot;grid-column:5;grid-row:1 / span 1&quot; data-duration=&quot;0&quot;&gt;&lt;span class=&quot;cell-content&quot;&gt;星期三&lt;/span&gt;&lt;/th&gt;&lt;th scope=&quot;col&quot; style=&quot;grid-column:6;grid-row:1 / span 1&quot; data-duration=&quot;0&quot;&gt;&lt;span class=&quot;cell-content&quot;&gt;星期四&lt;/span&gt;&lt;/th&gt;&lt;th scope=&quot;col&quot; style=&quot;grid-column:7;grid-row:1 / span 1&quot; data-duration=&quot;0&quot;&gt;&lt;span class=&quot;cell-content&quot;&gt;星期五&lt;/span&gt;&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
@@ -133,6 +140,10 @@ html:has(.half-day-schedule:not([hidden])) .wrap{margin-bottom:52px}
 &lt;/tbody&gt;&lt;/table&gt;
 &lt;table class=&quot;half-day-schedule&quot; aria-label=&quot;12月2日 星期三 試前半日制&quot; hidden&gt;
 &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;時段&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;時間&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;12/2（三）試前半日制&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+&lt;tbody&gt;&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;table class=&quot;half-day-schedule&quot; id=&quot;exam-schedule&quot; hidden&gt;
+&lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;時段&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;時間&lt;/th&gt;&lt;th scope=&quot;col&quot; id=&quot;exam-heading&quot;&gt;&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
 &lt;tbody&gt;&lt;/tbody&gt;
 &lt;/table&gt;
 &lt;div class=&quot;now-line&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;&lt;/div&gt;
@@ -171,10 +182,16 @@ function hongKongDateKey(date){
  return p.year+&#x27;-&#x27;+p.month+&#x27;-&#x27;+p.day;
 }
 const halfDayDate=&#x27;2026-12-02&#x27;;
-const halfDayToggle=document.querySelector(&#x27;#half-day-toggle&#x27;);
+const scheduleSelect=document.querySelector(&#x27;#special-schedule-select&#x27;);
+const examTable=document.querySelector(&#x27;#exam-schedule&#x27;);
+const examDays={
+ &#x27;2026-12-03&#x27;:{label:&#x27;12/3（四）監考&#x27;,subject:&#x27;中文&#x27;},
+ &#x27;2026-12-04&#x27;:{label:&#x27;12/4（五）監考&#x27;,subject:&#x27;英文&#x27;}
+};
+const specialDates=[halfDayDate,...Object.keys(examDays)];
 const halfDayTable=document.querySelector(&#x27;.half-day-schedule&#x27;);
 const weeklyTable=document.querySelector(&#x27;#weekly-schedule&#x27;);
-let halfDayChoice=null;
+let specialDateChoice=null;
 let selectedWeekDate=null;
 function viewDate(){return selectedWeekDate?new Date(selectedWeekDate+&#x27;T12:00:00+08:00&#x27;):new Date();}
 function viewingCurrentWeek(){return weekDateForColumn(viewDate(),3)===weekDateForColumn(new Date(),3);}
@@ -188,15 +205,65 @@ function updateWeekControls(){
   const date=weekDateForColumn(viewDate(),i+3);span.textContent=Number(date.slice(5,7))+&#x27;/&#x27;+Number(date.slice(8));
  }
 }
-function setViewedWeek(value){selectedWeekDate=value;halfDayChoice=null;updateWeekControls();updateNowLine();}
-function updateHalfDayView(date){
- const inHalfDayWeek=weekDateForColumn(viewDate(),5)===halfDayDate;
- const showHalfDay=inHalfDayWeek&amp;&amp;(halfDayChoice??(hongKongDateKey(date)===halfDayDate));
- halfDayToggle.hidden=!inHalfDayWeek;
- halfDayToggle.textContent=showHalfDay?&#x27;返回週表&#x27;:&#x27;12/2 半日制&#x27;;
- halfDayToggle.setAttribute(&#x27;aria-pressed&#x27;,String(showHalfDay));
- weeklyTable.hidden=showHalfDay;
- halfDayTable.hidden=!showHalfDay;
+function setViewedWeek(value){selectedWeekDate=value;specialDateChoice=null;updateWeekControls();updateNowLine();}
+function updateSpecialView(date){
+ const showChoices=weekDateForColumn(viewDate(),5)===halfDayDate;
+ const today=hongKongDateKey(date);
+ const selected=showChoices?(specialDateChoice??(specialDates.includes(today)?today:&#x27;&#x27;)):&#x27;&#x27;;
+ scheduleSelect.hidden=!showChoices;
+ scheduleSelect.value=selected;
+ weeklyTable.hidden=Boolean(selected);
+ halfDayTable.hidden=selected!==halfDayDate;
+ examTable.hidden=!Object.hasOwn(examDays,selected);
+ if(!examTable.hidden&amp;&amp;examTable.dataset.date!==selected)renderExamSchedule(selected);
+ return selected;
+}
+function renderExamSchedule(date){
+ const {label,subject}=examDays[date];
+ const slots=[
+  [&#x27;班務&#x27;,&#x27;07:45&#x27;,&#x27;08:20&#x27;,&#x27;第一節監考 08:15 到特別室&#x27;,&#x27;&#x27;],
+  [&#x27;第一節&#x27;,&#x27;08:40&#x27;,&#x27;09:40&#x27;,&#x27;P2／P3 &#x27;+subject+&#x27;閱讀卷&#x27;,&#x27;學生活動中心 · 提早開考 08:30&#x27;],
+  [&#x27;小息&#x27;,&#x27;09:40&#x27;,&#x27;09:55&#x27;,&#x27;&#x27;,&#x27;&#x27;],
+  [&#x27;第二節&#x27;,&#x27;09:55&#x27;,&#x27;10:55&#x27;,&#x27;P4 &#x27;+subject+&#x27;閱讀卷&#x27;,&#x27;510 Mac Lab · 提早開考 09:45&#x27;],
+  [&#x27;小息&#x27;,&#x27;10:55&#x27;,&#x27;11:15&#x27;,&#x27;&#x27;,&#x27;&#x27;],
+  [&#x27;第三節&#x27;,&#x27;11:15&#x27;,&#x27;12:15&#x27;,&#x27;P5 &#x27;+subject+&#x27;寫作卷&#x27;,&#x27;512 Maker Lab · 提早開考 11:05&#x27;],
+  [&#x27;班務&#x27;,&#x27;12:30&#x27;,&#x27;12:45&#x27;,&#x27;&#x27;,&#x27;&#x27;]
+ ];
+ examTable.dataset.date=date;
+ examTable.setAttribute(&#x27;aria-label&#x27;,label);
+ document.querySelector(&#x27;#exam-heading&#x27;).textContent=label;
+ const body=examTable.tBodies[0];
+ body.replaceChildren();
+ examTable.style.gridTemplateRows=&#x27;var(--row-heading) &#x27;+slots.map(([,start,end])=&gt;
+  &#x27;minmax(0,&#x27;+(minutesOf(end)-minutesOf(start))+&#x27;fr)&#x27;
+ ).join(&#x27; &#x27;);
+ for(const [period,start,end,details,note] of slots){
+  const row=body.insertRow();
+  row.dataset.start=minutesOf(start);
+  row.dataset.minutes=minutesOf(end)-minutesOf(start);
+  const heading=document.createElement(&#x27;th&#x27;);
+  heading.scope=&#x27;row&#x27;;
+  heading.textContent=period;
+  row.append(heading);
+  const time=row.insertCell();
+  time.className=&#x27;time&#x27;;
+  time.textContent=start+&#x27;–&#x27;+end;
+  const cell=row.insertCell();
+  const content=document.createElement(&#x27;span&#x27;);
+  content.className=&#x27;cell-content&#x27;;
+  content.textContent=details;
+  if(note){
+   cell.className=&#x27;exam-duty&#x27;;
+   const secondary=document.createElement(&#x27;small&#x27;);
+   secondary.textContent=note;
+   content.append(secondary);
+  }
+  cell.append(content);
+ }
+}
+function minutesOf(time){
+ const [hours,minutes]=time.split(&#x27;:&#x27;).map(Number);
+ return hours*60+minutes;
 }
 function moveWeek(days){const d=new Date(weekDateForColumn(viewDate(),3)+&#x27;T12:00:00+08:00&#x27;);d.setUTCDate(d.getUTCDate()+days);setViewedWeek(hongKongDateKey(d));}
 function usesFridaySchedule(date){
@@ -263,25 +330,26 @@ function updateToday(date=new Date()){
 }
 function updateNowLine(){
  const now=new Date();
- updateHalfDayView(now);
+ const selected=updateSpecialView(now);
  renderSchedule();
  updateToday(now);
  const line=document.querySelector(&#x27;.now-line&#x27;);
  const current=currentTimePosition(now);
- const isHalfDay=!halfDayTable.hidden;
- if(!current||!viewingCurrentWeek()||isHalfDay!==(hongKongDateKey(now)===halfDayDate)){
+ const today=hongKongDateKey(now);
+ if(!current||!viewingCurrentWeek()||(selected||specialDates.includes(today))&amp;&amp;selected!==today){
   line.style.display=&#x27;none&#x27;;
   return;
  }
  const wrap=document.querySelector(&#x27;.wrap&#x27;);
  const parent=wrap.getBoundingClientRect();
- const table=isHalfDay?halfDayTable:weeklyTable;
+ const table=selected?(selected===halfDayDate?halfDayTable:examTable):weeklyTable;
  const rows=[...table.querySelectorAll(&#x27;tbody tr&#x27;)];
  let start=465;
  for(const row of rows){
   const duration=Number(row.dataset.minutes);
+  if(row.dataset.start)start=Number(row.dataset.start);
+  if(current.minutes&lt;start)break;
   if(current.minutes&lt;start+duration){
-   if(isHalfDay&amp;&amp;row===rows.at(-1))break;
    const r=row.querySelector(&#x27;th&#x27;).getBoundingClientRect();
    const first=table.querySelector(&#x27;thead th:nth-child(3)&#x27;).getBoundingClientRect();
    const last=table.querySelector(&#x27;thead th:last-child&#x27;).getBoundingClientRect();
@@ -417,7 +485,7 @@ document.querySelector(&#x27;#previous-week&#x27;).onclick=()=&gt;moveWeek(-7);
 document.querySelector(&#x27;#next-week&#x27;).onclick=()=&gt;moveWeek(7);
 document.querySelector(&#x27;#current-week&#x27;).onclick=()=&gt;setViewedWeek(null);
 document.querySelector(&#x27;#week-picker&#x27;).onchange=e=&gt;{if(/^\d{4}-\d{2}-\d{2}$/.test(e.target.value))setViewedWeek(e.target.value);};
-halfDayToggle.onclick=()=&gt;{halfDayChoice=halfDayTable.hidden;updateNowLine();};
+scheduleSelect.onchange=()=&gt;{specialDateChoice=scheduleSelect.value;updateNowLine();};
 updateWeekControls();
 setInterval(()=&gt;{updateWeekControls();updateNowLine();},15000);
 window.addEventListener(&#x27;resize&#x27;,updateNowLine);
