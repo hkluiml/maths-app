@@ -5,4 +5,16 @@
 {%- if prefix == '---' -%}
   {%- assign portal = portal | remove_first: '---' | remove_first: '---' | strip -%}
 {%- endif -%}
-{{- portal | replace_first: '<html lang="zh-HK"', '<html lang="zh-HK" data-public-edition' -}}
+{%- capture public_head -%}
+<style>
+#portfolio-intro{color:white;text-shadow:0 2px 5px #20144c66;margin-block:6px clamp(26px,3vw,38px);line-height:1.4}
+#portfolio-intro h1{font-weight:800;font-size:clamp(26px,7.6vw,44px)}
+#portfolio-intro .portfolio-title-en{opacity:.85;font-size:clamp(14px,4vw,19px);margin-top:8px}
+#portfolio-intro .portfolio-author{font-size:clamp(17px,4.5vw,20px);font-weight:500;margin-top:20px}
+#portfolio-intro .portfolio-author-en{font-size:clamp(14px,3.8vw,16px)}
+.shader-sky .mc-cloud,.shader-sky .god-ray{display:none}
+.shader-sky:after{content:"";position:absolute;inset:0;z-index:99;background:linear-gradient(#30276780,#37277399 280px,transparent 450px)}
+</style>
+</head>
+{%- endcapture -%}
+{{- portal | replace_first: '</head>', public_head | replace_first: '<html lang="zh-HK"', '<html lang="zh-HK" data-public-edition' -}}
