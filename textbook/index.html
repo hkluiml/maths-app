@@ -85,9 +85,10 @@ footer{color:var(--muted);font-size:12.5px;padding:28px 0 44px}
  </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="chapters.js"></script>
+<script src="pdf.min.js"></script>
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
 // 書檔來源：同站 books/ 優先（GitHub 上有齊時自動使用），未齊時用 Drive 原檔預先下載入 Cache。
 const BOOKS=[
 ["1上A","1kaXFG0vCPbQFgoREiFlKlSZ2jdPRv0od",132],["1上B","1kim7FgvTnRsxsTFR13pknaKGHK3nLQIV",49],["1下A","1X277gYnjSUr-T5YFSkzHpCP8rCg2o8oN",90],["1下B","13wY8oiykUciG8sNUuldiXSUg4ad3AW6V",66],
@@ -99,7 +100,7 @@ const BOOKS=[
 ].map(([name,id,mb])=>({name,id,mb,grade:+name[0],
  local:'books/'+encodeURIComponent(name)+'.pdf',
  drive:'https://drive.usercontent.google.com/download?id='+id+'&export=download&confirm=t'}));
-let CHAPTERS={};
+CHAPTERS=window.CHAPTERS||{};
 const TOTAL_MB=BOOKS.reduce((s,b)=>s+b.mb,0);
 const cached=new Set();
 const shelf=document.getElementById('shelf'),grades=document.getElementById('grades');
@@ -127,11 +128,12 @@ function dlUI(done,mb){dlbar.style.width=(done/BOOKS.length*100)+'%';
  else dlstat.textContent=`已下載 ${done} / 24 本 · 約 ${mb} / ${TOTAL_MB} MB`}
 async function refreshCached(){try{const c=await caches.open('textbooks-v1');
  for(const b of BOOKS){if(await c.match(b.local)||await c.match(b.drive))cached.add(b.name)}}catch(e){}}
+async function startPrefetch(){try{const reg=await navigator.serviceWorker.ready;
+ (reg.active||navigator.serviceWorker.controller)?.postMessage({type:'prefetch',books:BOOKS.map(b=>({name:b.name,local:b.local,drive:b.drive,mb:b.mb}))})}catch(e){}}
 if('serviceWorker' in navigator){
  navigator.serviceWorker.register('sw.js').then(async()=>{
   await refreshCached();draw();dlUI(cached.size,BOOKS.filter(b=>cached.has(b.name)).reduce((s,b)=>s+b.mb,0));
-  const reg=await navigator.serviceWorker.ready;
-  (reg.active||navigator.serviceWorker.controller)?.postMessage({type:'prefetch',books:BOOKS.map(b=>({name:b.name,local:b.local,drive:b.drive,mb:b.mb}))});
+  startPrefetch();
  }).catch(()=>{dlstat.textContent='此瀏覽器不支援離線下載'});
  navigator.serviceWorker.addEventListener('message',e=>{const m=e.data;
   if(m.type==='progress'){cached.add(m.name);draw();dlUI(m.done,m.mb)}
@@ -149,19 +151,28 @@ COLORS.forEach(c=>{const s=document.createElement('span');s.className='sw'+(c===
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;
  document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===b));applyTool()});
 function applyTool(){document.querySelectorAll('canvas.ink').forEach(c=>c.style.pointerEvents=tool==='none'?'none':'auto')}
-async function bookData(b){ // 由 Cache 攞全檔；未下載完就即時下載全檔入 Cache（唔分段串流）
- const c=await caches.open('textbooks-v1');
- let r=await c.match(b.local)||await c.match(b.drive);
- if(!r){try{const lr=await fetch(b.local);if(lr.ok&&/pdf/i.test(lr.headers.get('content-type')||'')){await c.put(b.local,lr.clone());r=lr}}catch(e){}}
- if(!r){const dr=await fetch(b.drive);if(!dr.ok)throw new Error('下載失敗（HTTP '+dr.status+'）');
-  await c.put(b.drive,dr.clone());r=dr;cached.add(b.name);draw()}
- return new Uint8Array(await r.arrayBuffer())}
-async function openBook(b){book=b;page=+localStorage.getItem('tb-page-'+b.name)||1;
+async function cacheGet(b){try{if(!('caches' in window))return null;const c=await caches.open('textbooks-v1');
+ return await c.match(b.local)||await c.match(b.drive)}catch(e){return null}}
+async function cachePut(url,r){try{if(!('caches' in window))return;const c=await caches.open('textbooks-v1');
+ await c.put(url,r)}catch(e){/* 配額不足等：唔阻開書 */}}
+async function fetchPdf(url){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);
+ const buf=await r.arrayBuffer();const head=new TextDecoder().decode(buf.slice(0,5));
+ if(head!=='%PDF-')throw new Error('唔係 PDF 檔');return buf}
+async function bookData(b){ // 同站 books/ 全檔優先，其次 Cache，其次 Drive 全檔；Cache 任何失敗都唔阻開書
+ try{const buf=await fetchPdf(b.local);cachePut(b.local,new Response(buf.slice(0),{headers:{'Content-Type':'application/pdf'}}));
+  cached.add(b.name);draw();return new Uint8Array(buf)}catch(e){}
+ const hit=await cacheGet(b);
+ if(hit){try{const buf=await hit.arrayBuffer();
+  if(new TextDecoder().decode(buf.slice(0,5))==='%PDF-')return new Uint8Array(buf)}catch(e){}}
+ const buf=await fetchPdf(b.drive);
+ cachePut(b.drive,new Response(buf.slice(0),{headers:{'Content-Type':'application/pdf'}}));
+ cached.add(b.name);draw();return new Uint8Array(buf)}
+async function openBook(b){book=b;try{navigator.serviceWorker?.controller?.postMessage({type:'pause'})}catch(e){}page=+localStorage.getItem('tb-page-'+b.name)||1;
  document.getElementById('reader').style.display='flex';
  document.getElementById('rtitle').textContent=b.grade+'年級'+b.name[1]+'學期 '+b.name[2]+'冊';
  mode=innerWidth>innerHeight?'double':'single';syncMode();drawChapters();
  stage.innerHTML='<div id="loading">'+(cached.has(b.name)?'開啟中…':'下載此書中…')+'</div>';
- try{const data=await bookData(b);pdf=await pdfjsLib.getDocument({data}).promise;render()}
+ try{const data=await bookData(b);pdf=await pdfjsLib.getDocument({data,cMapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',cMapPacked:true,standardFontDataUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/'}).promise;render()}
  catch(e){stage.innerHTML='<div id="loading">開啟失敗：'+e.message+'<br><button onclick="openBook(book)">重試</button></div>'}}
 function drawChapters(){const el=document.getElementById('chapters');el.innerHTML='';
  (CHAPTERS[book.name]||[]).forEach(ch=>{const b=document.createElement('button');b.textContent=ch.t;b.title='第 '+ch.p+' 頁';
@@ -170,7 +181,7 @@ function syncMode(){document.getElementById('modeSingle').classList.toggle('on',
  document.getElementById('modeDouble').classList.toggle('on',mode==='double')}
 document.getElementById('modeSingle').onclick=()=>{mode='single';syncMode();render()};
 document.getElementById('modeDouble').onclick=()=>{mode='double';syncMode();render()};
-document.getElementById('back').onclick=()=>{document.getElementById('reader').style.display='none';pdf=null};
+document.getElementById('back').onclick=()=>{document.getElementById('reader').style.display='none';pdf=null;startPrefetch()};
 document.getElementById('prev').onclick=()=>{page=Math.max(1,page-(mode==='double'?2:1));render()};
 document.getElementById('next').onclick=()=>{if(pdf)page=Math.min(pdf.numPages,page+(mode==='double'?2:1));render()};
 document.getElementById('zoomIn').onclick=()=>{zoom=Math.min(3,zoom*1.25);render()};
@@ -227,6 +238,5 @@ document.getElementById('undo').onclick=()=>{
 document.getElementById('clear').onclick=()=>{document.querySelectorAll('canvas.ink').forEach(ink=>{
  setStrokes(+ink.dataset.page,[]);drawInk(ink)})};
 </script>
-<script src="chapters.js" onerror="void 0"></script>
-<script>draw();</script>
+
 </body></html>
