@@ -90,8 +90,25 @@ async function openBook(b){book=b;page=+localStorage.getItem('tb-page-'+b.name)|
  mode=innerWidth>innerHeight?'double':'single';syncMode();drawChapters();
  stage.innerHTML='<div id="loading">載入中…（大書要等一陣）</div>';
  const url=`https://drive.usercontent.google.com/download?id=${b.id}&export=download&confirm=t`;
- try{pdf=await pdfjsLib.getDocument({url,rangeChunkSize:262144}).promise;render()}
- catch(e){stage.innerHTML='<div id="loading">載入失敗：'+e.message+'<br><a style="color:#ffd75e" href="https://drive.google.com/file/d/'+b.id+'/view" target="_blank">喺 Drive 開啟</a></div>'}}
+ try{pdf=await loadPdf(url);render()}
+ catch(e){stage.innerHTML='<div id="loading">載入失敗：'+e.message+'<br><button onclick="openBook(book)" style="margin:10px;padding:8px 16px;border:0;border-radius:8px;background:#2563eb;color:#fff">重試</button><br><a style="color:#ffd75e" href="https://drive.google.com/file/d/'+b.id+'/view" target="_blank">喺 Drive 開啟</a></div>'}}
+// Drive 冇 expose Content-Range header，PDF.js 內置串流讀唔到總長度，
+// 會 fallback 全檔下載，iOS Safari 大檔即「Load failed」。
+// 改用自訂 Range transport：先 HEAD 攞 Content-Length（有 expose），
+// 再逐段 fetch Range 餵俾 PDF.js，唔使讀 Content-Range。
+class DriveRange extends pdfjsLib.PDFDataRangeTransport{
+ constructor(url,length){super(length,new Uint8Array(0));this.url=url}
+ async requestDataRange(begin,end){
+  const r=await fetch(this.url,{headers:{Range:`bytes=${begin}-${end-1}`},cache:'no-store'});
+  if(!r.ok&&r.status!==206)throw new Error('HTTP '+r.status);
+  const buf=new Uint8Array(await r.arrayBuffer());
+  this.onDataRange(begin,buf.length===end-begin?buf:buf.subarray(0,end-begin))}}
+async function loadPdf(url){
+ const head=await fetch(url,{method:'HEAD',cache:'no-store'});
+ const len=+head.headers.get('content-length');
+ if(!len)throw new Error('攞唔到檔案大小');
+ const transport=new DriveRange(url,len);
+ return pdfjsLib.getDocument({range:transport,disableStream:true,disableAutoFetch:true,rangeChunkSize:1048576}).promise}
 function drawChapters(){const el=document.getElementById('chapters');el.innerHTML='';
  (CHAPTERS[book.name]||[]).forEach(ch=>{const b=document.createElement('button');b.textContent=ch.t;b.title='第 '+ch.p+' 頁';
   b.onclick=()=>{page=ch.p;render()};el.appendChild(b)})}
