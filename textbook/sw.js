@@ -1,12 +1,12 @@
 // 教科書館 Service Worker：預先下載全部書入 Cache Storage，之後完全離線。
-const CACHE='textbooks-v1';
+const CACHE='textbooks-v2';
 const SHELL=['./','index.html','chapters.js','pdf.min.js','pdf.worker.min.js'];
 self.addEventListener('install',e=>{self.skipWaiting();
  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL).catch(()=>{})))});
 self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);
- if(e.request.method!=='GET')return;
+ if(e.request.method!=='GET'||u.origin!==self.location.origin)return;
  e.respondWith(caches.open(CACHE).then(async c=>{
   const hit=await c.match(e.request,{ignoreSearch:false});
   if(hit)return hit;

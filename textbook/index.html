@@ -98,7 +98,7 @@ const BOOKS=[
 ["5上A","13AGmcIFfVB9AGK5wBkUkhM6BYoRcEXJX",43],["5上B","1XGRzlCgY6Oixj-IDZchlLPxnoSIP0xhu",41],["5下A","1X9-ky9yxR6F4Mc1WUtP7Ws-ugmYti42L",36],["5下B","1n9GmpybqCaquqljxMHYRq-nPDaqWVXhs",53],
 ["6上A","19TaG1custAqYgBatjhP6N0nimll4UNkf",37],["6上B","16hqGUoAmAUqj4Q7J2ZZlW_yVWuMbyDZZ",25],["6下A","1wDT5zO1bpsLB8F5EUSB_1J9BpI3G9svi",29],["6下B","1N3WCMr9gD55kz7xwsyCcFb4Vn5LBMFaK",53]
 ].map(([name,id,mb])=>({name,id,mb,grade:+name[0],
- local:'books/'+encodeURIComponent(name)+'.pdf',
+ local:'books/'+encodeURIComponent(name)+'.pdf',chunks:name==='2上B'?11:0,slug:name==='2上B'?'2sb':null,
  drive:'https://drive.usercontent.google.com/download?id='+id+'&export=download&confirm=t'}));
 CHAPTERS=window.CHAPTERS||{};
 const TOTAL_MB=BOOKS.reduce((s,b)=>s+b.mb,0);
@@ -126,7 +126,7 @@ function dlUI(done,mb){dlbar.style.width=(done/BOOKS.length*100)+'%';
  if(done>=BOOKS.length){dltitle.textContent='已全部下載';dlstat.textContent='24 / 24 本 · 可完全離線閱讀';
   document.getElementById('dlhint').textContent='全部書已保存在此裝置，之後開啟無需載入、無需網絡。'}
  else dlstat.textContent=`已下載 ${done} / 24 本 · 約 ${mb} / ${TOTAL_MB} MB`}
-async function refreshCached(){try{const c=await caches.open('textbooks-v1');
+async function refreshCached(){try{const c=await caches.open('textbooks-v2');
  for(const b of BOOKS){if(await c.match(b.local)||await c.match(b.drive))cached.add(b.name)}}catch(e){}}
 async function startPrefetch(){try{const reg=await navigator.serviceWorker.ready;
  (reg.active||navigator.serviceWorker.controller)?.postMessage({type:'prefetch',books:BOOKS.map(b=>({name:b.name,local:b.local,drive:b.drive,mb:b.mb}))})}catch(e){}}
@@ -151,20 +151,23 @@ COLORS.forEach(c=>{const s=document.createElement('span');s.className='sw'+(c===
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;
  document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===b));applyTool()});
 function applyTool(){document.querySelectorAll('canvas.ink').forEach(c=>c.style.pointerEvents=tool==='none'?'none':'auto')}
-async function cacheGet(b){try{if(!('caches' in window))return null;const c=await caches.open('textbooks-v1');
+async function cacheGet(b){try{if(!('caches' in window))return null;const c=await caches.open('textbooks-v2');
  return await c.match(b.local)||await c.match(b.drive)}catch(e){return null}}
-async function cachePut(url,r){try{if(!('caches' in window))return;const c=await caches.open('textbooks-v1');
+async function cachePut(url,r){try{if(!('caches' in window))return;const c=await caches.open('textbooks-v2');
  await c.put(url,r)}catch(e){/* 配額不足等：唔阻開書 */}}
 async function fetchPdf(url){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);
  const buf=await r.arrayBuffer();const head=new TextDecoder().decode(buf.slice(0,5));
  if(head!=='%PDF-')throw new Error('唔係 PDF 檔');return buf}
-async function bookData(b){ // 同站 books/ 全檔優先，其次 Cache，其次 Drive 全檔；Cache 任何失敗都唔阻開書
- try{const buf=await fetchPdf(b.local);cachePut(b.local,new Response(buf.slice(0),{headers:{'Content-Type':'application/pdf'}}));
-  cached.add(b.name);draw();return new Uint8Array(buf)}catch(e){}
+async function fetchChunks(b){let b64='';for(let i=0;i<b.chunks;i++){const r=await fetch('data/'+b.slug+'/'+String(i).padStart(2,'0')+'.txt');if(!r.ok)throw new Error('chunk HTTP '+r.status);b64+=await r.text()}
+ const bin=atob(b64),out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
+async function bookData(b){
+ if(b.chunks){try{const out=await fetchChunks(b);if(new TextDecoder().decode(out.slice(0,5))==='%PDF-'){cached.add(b.name);draw();return out}}catch(e){}}
+ const hit0=await cacheGet(b);
+ if(hit0){try{const buf=await hit0.arrayBuffer();if(new TextDecoder().decode(buf.slice(0,5))==='%PDF-')return new Uint8Array(buf)}catch(e){}}
  const hit=await cacheGet(b);
  if(hit){try{const buf=await hit.arrayBuffer();
   if(new TextDecoder().decode(buf.slice(0,5))==='%PDF-')return new Uint8Array(buf)}catch(e){}}
- const buf=await fetchPdf(b.drive);
+ const r=await fetch(b.drive,{mode:'cors',credentials:'omit'});if(!r.ok)throw new Error('Drive HTTP '+r.status);const buf=await r.arrayBuffer();if(new TextDecoder().decode(buf.slice(0,5))!=='%PDF-')throw new Error('Drive 唔係 PDF');
  cachePut(b.drive,new Response(buf.slice(0),{headers:{'Content-Type':'application/pdf'}}));
  cached.add(b.name);draw();return new Uint8Array(buf)}
 async function openBook(b){book=b;try{navigator.serviceWorker?.controller?.postMessage({type:'pause'})}catch(e){}page=+localStorage.getItem('tb-page-'+b.name)||1;
