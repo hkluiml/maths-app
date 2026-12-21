@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>教科書館</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f4f1ea;color:#222}
+header{padding:14px 16px 8px}h1{margin:0;font-size:24px}.sub{color:#777;font-size:13px;margin-top:2px}
+.controls{padding:8px 16px;display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:#f4f1ea;z-index:5}
+input[type=search]{flex:1;min-width:140px;padding:10px 12px;border:1px solid #ddd;border-radius:12px;font-size:16px}
+.chip{padding:8px 13px;border:1px solid #ddd;background:#fff;border-radius:99px;font-size:14px;cursor:pointer}.chip.on{background:#2563eb;color:#fff;border-color:#2563eb}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px;padding:12px 16px 40px}
+.book{background:#fff;border-radius:14px;padding:16px 8px;text-align:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.book .cov{font-size:34px}.book .t{font-weight:700;margin-top:6px}.book .m{color:#888;font-size:12px}
+#reader{display:none;position:fixed;inset:0;background:#333;z-index:20;flex-direction:column}
+#bar{background:#111;color:#fff;display:flex;align-items:center;gap:6px;padding:8px;flex-wrap:wrap}
+#bar button{background:#2a2a2a;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:15px;cursor:pointer}
+#bar button.on{background:#2563eb}#bar .ttl{font-weight:700;margin-right:auto;font-size:15px}
+#chapters{display:flex;gap:4px;overflow-x:auto;padding:5px 8px;background:#1b1b1b}
+#chapters button{flex:0 0 auto;background:#2a2a2a;color:#ffd75e;border:0;border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer}
+#chapters:empty{display:none}
+#stage{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;gap:6px;padding:8px;touch-action:pan-x pan-y}
+.pagewrap{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.5);flex:0 0 auto}
+.pagewrap canvas{display:block}
+.pagewrap canvas.ink{position:absolute;inset:0;touch-action:none}
+#tools{background:#111;color:#fff;display:flex;align-items:center;gap:6px;padding:8px;flex-wrap:wrap;justify-content:center}
+#tools button{background:#2a2a2a;color:#fff;border:0;border-radius:8px;padding:9px 11px;font-size:15px;cursor:pointer}
+#tools button.on{background:#2563eb}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid #555;cursor:pointer}.sw.on{border-color:#fff}
+#pageinfo{color:#ccc;font-size:13px;min-width:74px;text-align:center}
+#loading{color:#fff;text-align:center;padding:40px}
+</style></head><body>
+<header><h1>📚 教科書館</h1><div class="sub">一至六年級 · 上／下學期 · A／B 冊（共 24 本）</div></header>
+<div class="controls"><input type="search" id="q" placeholder="搜尋書名…"><span id="grades"></span></div>
+<div class="grid" id="grid"></div>
+
+<div id="reader">
+ <div id="bar">
+  <button id="back">← 返回</button><span class="ttl" id="rtitle"></span>
+  <button id="modeSingle">📄 單頁</button><button id="modeDouble">📖 雙頁</button>
+  <button id="zoomOut">−</button><button id="zoomIn">＋</button>
+ </div>
+ <div id="chapters"></div>
+ <div id="stage"><div id="loading">載入中…</div></div>
+ <div id="tools">
+  <button id="prev">◀ 上頁</button><span id="pageinfo"></span><button id="next">下頁 ▶</button>
+  <button data-tool="pen">✏️ 筆</button><button data-tool="hl">🖍 熒光筆</button>
+  <button data-tool="eraser">🧽 橡皮擦</button><button data-tool="none" class="on">👆 瀏覽</button>
+  <span id="colors"></span>
+  <button id="undo">↩ 返回一筆</button><button id="clear">🗑 清除本頁</button>
+ </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const BOOKS=[
+["1上A","1kaXFG0vCPbQFgoREiFlKlSZ2jdPRv0od",138],["1上B","1kim7FgvTnRsxsTFR13pknaKGHK3nLQIV",51],["1下A","1X277gYnjSUr-T5YFSkzHpCP8rCg2o8oN",94],["1下B","13wY8oiykUciG8sNUuldiXSUg4ad3AW6V",69],
+["2上A","1JK44XSekmvCqiAZfj4rmlsLk7Q5ywFuW",60],["2上B","1lNVXY4VfVOkIzNQYMASfgzaP0fiIofxv",56],["2下A","1MKxMBmpBVnOfNuzj9tO67zqj633zmB4g",66],["2下B","1h0wllauCLOXhoVQtCtkd3kIg2-s4VLg1",49],
+["3上A","1xRl7mOZN0J-XLFoNphUtZ77MCt5i6XvJ",48],["3上B","10QDE-bnziVlsvTq9o2JBrzfywPUcPyvP",30],["3下A","1AKBJluCig-CDBMa6OuCHlFPl-lMItz-G",33],["3下B","1agnWJvWGwW668dmbhaP27P8m-NVS7Ken",47],
+["4上A","1jD6oAVpByTlTPTgBnkBXryPnKCnl6Ciy",12],["4上B","1FbsCGCSve0jvbsUSM7fwRNLZPQPWTEes",32],["4下A","1tIiKSIRiZi9xClZ0d5vy_sTNQbqyASjn",95],["4下B","1m4TPHKKkR1n2HK0xnUBB7sL17ZzCKXKo",48],
+["5上A","13AGmcIFfVB9AGK5wBkUkhM6BYoRcEXJX",45],["5上B","1XGRzlCgY6Oixj-IDZchlLPxnoSIP0xhu",43],["5下A","1X9-ky9yxR6F4Mc1WUtP7Ws-ugmYti42L",38],["5下B","1n9GmpybqCaquqljxMHYRq-nPDaqWVXhs",19],
+["6上A","19TaG1custAqYgBatjhP6N0nimll4UNkf",39],["6上B","16hqGUoAmAUqj4Q7J2ZZlW_yVWuMbyDZZ",26],["6下A","1wDT5zO1bpsLB8F5EUSB_1J9BpI3G9svi",30],["6下B","1N3WCMr9gD55kz7xwsyCcFb4Vn5LBMFaK",56]
+].map(([name,id,mb])=>({name,id,mb,grade:+name[0]}));
+let CHAPTERS={}; // name -> [{t:'第1課 …',p:12},...] 由 chapters.js 載入（如有）
+const grid=document.getElementById('grid'),grades=document.getElementById('grades');
+let gradeFilter=0;
+[0,1,2,3,4,5,6].forEach(g=>{const b=document.createElement('button');b.className='chip'+(g?'':' on');b.textContent=g?g+'年級':'全部';
+ b.onclick=()=>{gradeFilter=g;[...grades.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');draw()};grades.appendChild(b)});
+document.getElementById('q').oninput=draw;
+function draw(){const q=document.getElementById('q').value.trim();grid.innerHTML='';
+ BOOKS.filter(b=>(!gradeFilter||b.grade===gradeFilter)&&(!q||b.name.includes(q))).forEach(b=>{
+  const d=document.createElement('div');d.className='book';
+  d.innerHTML=`<div class="cov">📘</div><div class="t">${b.grade}年級${b.name.slice(1,2)}學期 ${b.name[2]}冊</div><div class="m">${b.name} · ${b.mb}MB</div>`;
+  d.onclick=()=>openBook(b);grid.appendChild(d)})}
+draw();
+
+// ---- reader ----
+let pdf=null,book=null,page=1,mode='single',zoom=1,tool='none',color='#e11d48';
+const stage=document.getElementById('stage');
+const COLORS=['#e11d48','#2563eb','#16a34a','#f59e0b','#111111'];
+const colorsEl=document.getElementById('colors');
+COLORS.forEach(c=>{const s=document.createElement('span');s.className='sw'+(c===color?' on':'');s.style.background=c;
+ s.onclick=()=>{color=c;[...colorsEl.children].forEach(x=>x.classList.remove('on'));s.classList.add('on')};colorsEl.appendChild(s)});
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;
+ document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===b));applyTool()});
+function applyTool(){document.querySelectorAll('canvas.ink').forEach(c=>c.style.pointerEvents=tool==='none'?'none':'auto')}
+async function openBook(b){book=b;page=+localStorage.getItem('tb-page-'+b.name)||1;
+ document.getElementById('reader').style.display='flex';
+ document.getElementById('rtitle').textContent=b.name;
+ mode=innerWidth>innerHeight?'double':'single';syncMode();drawChapters();
+ stage.innerHTML='<div id="loading">載入中…（大書要等一陣）</div>';
+ const url=`https://drive.usercontent.google.com/download?id=${b.id}&export=download&confirm=t`;
+ try{pdf=await pdfjsLib.getDocument({url,rangeChunkSize:262144}).promise;render()}
+ catch(e){stage.innerHTML='<div id="loading">載入失敗：'+e.message+'<br><a style="color:#ffd75e" href="https://drive.google.com/file/d/'+b.id+'/view" target="_blank">喺 Drive 開啟</a></div>'}}
+function drawChapters(){const el=document.getElementById('chapters');el.innerHTML='';
+ (CHAPTERS[book.name]||[]).forEach(ch=>{const b=document.createElement('button');b.textContent=ch.t;b.title='第 '+ch.p+' 頁';
+  b.onclick=()=>{page=ch.p;render()};el.appendChild(b)})}
+function syncMode(){document.getElementById('modeSingle').classList.toggle('on',mode==='single');
+ document.getElementById('modeDouble').classList.toggle('on',mode==='double')}
+document.getElementById('modeSingle').onclick=()=>{mode='single';syncMode();render()};
+document.getElementById('modeDouble').onclick=()=>{mode='double';syncMode();render()};
+document.getElementById('back').onclick=()=>{document.getElementById('reader').style.display='none';pdf=null};
+document.getElementById('prev').onclick=()=>{page=Math.max(1,page-(mode==='double'?2:1));render()};
+document.getElementById('next').onclick=()=>{page=Math.min(pdf.numPages,page+(mode==='double'?2:1));render()};
+document.getElementById('zoomIn').onclick=()=>{zoom=Math.min(3,zoom*1.25);render()};
+document.getElementById('zoomOut').onclick=()=>{zoom=Math.max(.4,zoom/1.25);render()};
+addEventListener('resize',()=>{if(pdf&&document.getElementById('reader').style.display==='flex')render()});
+
+async function render(){if(!pdf)return;localStorage.setItem('tb-page-'+book.name,page);
+ document.getElementById('pageinfo').textContent=page+(mode==='double'&&page<pdf.numPages?'–'+(page+1):'')+' / '+pdf.numPages;
+ stage.innerHTML='';
+ const pages=mode==='double'?[page,page+1].filter(p=>p<=pdf.numPages):[page];
+ for(const p of pages)await renderPage(p,pages.length);
+ applyTool()}
+async function renderPage(p,count){
+ const pg=await pdf.getPage(p),vp0=pg.getViewport({scale:1});
+ const availW=(stage.clientWidth-16-(count-1)*6)/count,availH=stage.clientHeight-16;
+ const scale=Math.min(availW/vp0.width,availH/vp0.height)*zoom;
+ const vp=pg.getViewport({scale}),dpr=Math.min(devicePixelRatio||1,2);
+ const wrap=document.createElement('div');wrap.className='pagewrap';
+ wrap.style.width=vp.width+'px';wrap.style.height=vp.height+'px';
+ const c=document.createElement('canvas');c.width=vp.width*dpr;c.height=vp.height*dpr;
+ c.style.width=vp.width+'px';c.style.height=vp.height+'px';
+ const ink=document.createElement('canvas');ink.className='ink';
+ ink.width=vp.width*dpr;ink.height=vp.height*dpr;ink.style.width=vp.width+'px';ink.style.height=vp.height+'px';
+ wrap.append(c,ink);stage.appendChild(wrap);
+ await pg.render({canvasContext:c.getContext('2d'),viewport:pg.getViewport({scale:scale*dpr})}).promise;
+ ink.dataset.page=p;ink.dataset.w=vp0.width;ink.dataset.h=vp0.height;
+ drawInk(ink);bindInk(ink)}
+// strokes stored normalized to page points: {tool,color,w,pts:[[x,y],...]}
+function inkKey(p){return 'tb-ink-'+book.name+'-'+p}
+function getStrokes(p){try{return JSON.parse(localStorage.getItem(inkKey(p)))||[]}catch(e){return[]}}
+function setStrokes(p,s){localStorage.setItem(inkKey(p),JSON.stringify(s))}
+function drawInk(ink){const ctx=ink.getContext('2d'),sx=ink.width/+ink.dataset.w,sy=ink.height/+ink.dataset.h;
+ ctx.clearRect(0,0,ink.width,ink.height);ctx.lineCap=ctx.lineJoin='round';
+ for(const s of getStrokes(+ink.dataset.page)){ctx.globalAlpha=s.tool==='hl'?.35:1;
+  ctx.strokeStyle=s.color;ctx.lineWidth=s.w*sx;ctx.beginPath();
+  s.pts.forEach(([x,y],i)=>i?ctx.lineTo(x*sx,y*sy):ctx.moveTo(x*sx,y*sy));ctx.stroke()}
+ ctx.globalAlpha=1}
+function bindInk(ink){let cur=null;
+ const pos=e=>{const r=ink.getBoundingClientRect();
+  return [(e.clientX-r.left)/r.width*+ink.dataset.w,(e.clientY-r.top)/r.height*+ink.dataset.h]};
+ ink.addEventListener('pointerdown',e=>{if(tool==='none')return;e.preventDefault();ink.setPointerCapture(e.pointerId);
+  const p=+ink.dataset.page;
+  if(tool==='eraser'){eraseAt(p,pos(e));drawInk(ink);cur='erase';return}
+  cur={tool,color,w:tool==='hl'?14:2.2,pts:[pos(e)]};
+  const s=getStrokes(p);s.push(cur);setStrokes(p,s);drawInk(ink)});
+ ink.addEventListener('pointermove',e=>{if(!cur)return;e.preventDefault();const p=+ink.dataset.page;
+  if(cur==='erase'){eraseAt(p,pos(e));drawInk(ink);return}
+  cur.pts.push(pos(e));const s=getStrokes(p);s[s.length-1]=cur;setStrokes(p,s);drawInk(ink)});
+ const end=()=>cur=null;ink.addEventListener('pointerup',end);ink.addEventListener('pointercancel',end)}
+function eraseAt(p,[x,y]){const s=getStrokes(p).filter(s=>!s.pts.some(([px,py])=>Math.hypot(px-x,py-y)<18));setStrokes(p,s)}
+document.getElementById('undo').onclick=()=>{ // remove last stroke on visible pages (rightmost first)
+ const inks=[...document.querySelectorAll('canvas.ink')].reverse();
+ for(const ink of inks){const p=+ink.dataset.page,s=getStrokes(p);
+  if(s.length){s.pop();setStrokes(p,s);drawInk(ink);return}}};
+document.getElementById('clear').onclick=()=>{document.querySelectorAll('canvas.ink').forEach(ink=>{
+ setStrokes(+ink.dataset.page,[]);drawInk(ink)})};
+</script>
+<script src="chapters.js" onerror="void 0"></script>
+</body></html>
